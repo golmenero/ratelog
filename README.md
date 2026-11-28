@@ -60,8 +60,8 @@ Open a <a href="https://github.com/golmenero/ratelog/discussions">Discussion</a>
 
 ### Multi-user & Languages
 - **Multi-user** — Each user has their own ratings, follows, and tops
-- **Roles** — `USER`, `ADMIN` and `SUPERADMIN`. Superadmins can manage every account from the `/admin/dashboard`. A bootstrap superadmin is seeded on first run (see below).
-- **Multi language support** — 
+- **Roles** — Superadmins can manage every account from the Admin Dashboard. Different permissions for different type of users.
+- **Multi language support** —
   ![EN](https://flagcdn.com/24x18/gb.png)
   ![DE](https://flagcdn.com/24x18/de.png)
   ![ES](https://flagcdn.com/24x18/es.png)
