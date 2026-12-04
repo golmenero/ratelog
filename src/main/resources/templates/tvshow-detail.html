@@ -58,10 +58,13 @@
                  th:classappend="${season.hasRating} ? 'clickable expandable' : ''">
                 <div class="season-card-header flex separate">
                     <span class="text-soft" th:if="${season.seasonNumber != null}" th:text="#{tvshows.season.prefix} + ${season.seasonNumber}">Season 1</span>
-                    <span th:if="${season.hasRating}" class="rating sm" th:text="${#strings.replace(#numbers.formatDecimal(season.score, 1, 2), ',', '.')}">5.73</span>
-                    <button th:unless="${season.hasRating}" type="button" class="season-rate-btn" style="padding: 0;" data-open-modal="rateTvShowModal" data-modal-mode="create" th:data-season="${season.seasonNumber}">
-                        <i data-lucide="star"></i>
-                    </button>
+                    <div class="flex gap centered">
+                        <span class="text-soft" th:if="${season.episodeCount != null}" th:text="#{tvshows.season.episodes(${season.episodeCount})}">8 episodes</span>
+                        <span th:if="${season.hasRating}" class="rating sm" th:text="${#strings.replace(#numbers.formatDecimal(season.score, 1, 2), ',', '.')}">5.73</span>
+                        <button th:unless="${season.hasRating}" type="button" class="season-rate-btn" style="padding: 0;" data-open-modal="rateTvShowModal" data-modal-mode="create" th:data-season="${season.seasonNumber}">
+                            <i data-lucide="star"></i>
+                        </button>
+                    </div>
                 </div>
                 <div th:if="${season.hasRating}" class="season-card-body">
                     <div class="rating-breakdown"

@@ -12,11 +12,15 @@ import org.ratelog.*
 import org.ratelog.test.InMemoryCustomListRepository
 import org.ratelog.test.InMemoryTvDescriptionRepository
 import org.ratelog.test.InMemoryTvRatingRepository
+import org.ratelog.test.InMemoryTvSeasonRepository
 import org.ratelog.test.InMemoryTvShowRepository
 import org.ratelog.test.TvRatingFactory
+import org.ratelog.test.TvSeasonFactory
 import org.ratelog.test.TvShowFactory
 import org.ratelog.tmdb.TmdbClient
+import org.ratelog.tmdb.TvShowDetails
 import org.ratelog.tvshow.TvDescription
+import org.ratelog.tvshow.TvSeasonInfo
 import org.ratelog.tvshow.TvShow
 import org.ratelog.user.User
 import java.time.Instant
@@ -27,6 +31,7 @@ class DetailTvShowHandlerTest {
     private val tmdbClient: TmdbClient = mock()
     private lateinit var tvShowRepository: InMemoryTvShowRepository
     private lateinit var tvDescriptionRepository: InMemoryTvDescriptionRepository
+    private lateinit var tvSeasonRepository: InMemoryTvSeasonRepository
     private lateinit var tvRatingRepository: InMemoryTvRatingRepository
     private lateinit var customListRepository: InMemoryCustomListRepository
     private lateinit var handler: DetailTvShowHandler
@@ -35,9 +40,10 @@ class DetailTvShowHandlerTest {
     fun setUp() {
         tvShowRepository = InMemoryTvShowRepository()
         tvDescriptionRepository = InMemoryTvDescriptionRepository()
+        tvSeasonRepository = InMemoryTvSeasonRepository()
         tvRatingRepository = InMemoryTvRatingRepository()
         customListRepository = InMemoryCustomListRepository()
-        handler = DetailTvShowHandler(tmdbClient, tvShowRepository, tvDescriptionRepository, tvRatingRepository, customListRepository)
+        handler = DetailTvShowHandler(tmdbClient, tvShowRepository, tvDescriptionRepository, tvSeasonRepository, tvRatingRepository, customListRepository)
         whenever(tmdbClient.tvWatchProviders(any(), any())).thenReturn(WatchProviders(WatchRegion("ES"), emptyList(), null).right())
     }
 
@@ -58,7 +64,7 @@ class DetailTvShowHandlerTest {
             TvDescription(null,TmdbId(123), Lang.en, Title("Translated Name"), Overview("Translated overview"))
         ))
 
-        whenever(tmdbClient.tvShowDetails(TmdbId(123))).thenReturn(tmdbShow.right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
 
         val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
         val result = handler.handle(query)
@@ -89,7 +95,7 @@ class DetailTvShowHandlerTest {
         val translations = listOf(
             TvDescription(null,TmdbId(123), Lang.en, Title("EN Name"), Overview("EN Overview"))
         )
-        whenever(tmdbClient.tvShowDetails(TmdbId(123))).thenReturn(tmdbShow.right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
         whenever(tmdbClient.tvTranslations(TmdbId(123), Title("Original Name"))).thenReturn(translations.right())
 
         val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.es)
@@ -113,7 +119,7 @@ class DetailTvShowHandlerTest {
             originalName = "Test Show",
             firstAirDate = LocalDate.parse("2023-01-15"),
         )
-        whenever(tmdbClient.tvShowDetails(TmdbId(123))).thenReturn(tmdbShow.right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
         whenever(tmdbClient.tvTranslations(TmdbId(123), Title("Test Show"))).thenReturn(emptyList<TvDescription>().right())
 
         val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
@@ -137,7 +143,7 @@ class DetailTvShowHandlerTest {
             TvDescription(null,TmdbId(123), Lang.en, Title("Test Show"), null)
         ))
 
-        whenever(tmdbClient.tvShowDetails(TmdbId(123))).thenReturn(tmdbShow.right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
 
         val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
         val result = handler.handle(query)
@@ -165,7 +171,7 @@ class DetailTvShowHandlerTest {
             TvDescription(null,TmdbId(123), Lang.en, Title("Test Show"), null)
         ))
 
-        whenever(tmdbClient.tvShowDetails(TmdbId(123))).thenReturn(tmdbShow.right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
 
         val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
         val result = handler.handle(query)
@@ -194,7 +200,7 @@ class DetailTvShowHandlerTest {
             TvDescription(null,TmdbId(123), Lang.en, Title("EN Name"), Overview("EN Overview")),
             TvDescription(null,TmdbId(123), Lang.es, Title("ES Name"), Overview("ES Overview")),
         )
-        whenever(tmdbClient.tvShowDetails(TmdbId(123))).thenReturn(tmdbShow.right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
         whenever(tmdbClient.tvTranslations(TmdbId(123), Title("Test Show"))).thenReturn(translations.right())
 
         val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
@@ -218,11 +224,93 @@ class DetailTvShowHandlerTest {
             TvDescription(null,TmdbId(123), Lang.en, Title("EN Name"), Overview("EN Overview"))
         ))
 
-        whenever(tmdbClient.tvShowDetails(TmdbId(123))).thenReturn(tmdbShow.right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
 
         val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
         handler.handle(query)
 
         verify(tmdbClient, org.mockito.kotlin.never()).tvTranslations(TmdbId(123), Title("a-title"))
+    }
+
+    @Test
+    fun `should persist season metadata when none exists`() {
+        val tmdbShow = TvShowFactory.aTvShow(
+            tmdbId = 123,
+            id = 123,
+            originalName = "Test Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+        )
+        tvShowRepository.save(tmdbShow)
+
+        val seasons = listOf(
+            TvSeasonInfo(SeasonNumber(1), EpisodeCount(10)),
+            TvSeasonInfo(SeasonNumber(2), EpisodeCount(8)),
+        )
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, seasons).right())
+
+        val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
+        handler.handle(query)
+
+        val saved = tvSeasonRepository.findByTvShowId(TvShow.Id(123))
+        assertEquals(2, saved.size)
+        assertEquals(10, saved[0].episodeCount.value)
+        assertEquals(8, saved[1].episodeCount.value)
+    }
+
+    @Test
+    fun `should return episode count of each season`() {
+        val tmdbShow = TvShowFactory.aTvShow(
+            tmdbId = 123,
+            id = 123,
+            originalName = "Test Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+            lastSeasonNumber = 2,
+        )
+        tvShowRepository.save(tmdbShow)
+        tvSeasonRepository.saveAll(listOf(
+            TvSeasonFactory.aSeason(tvShowId = TvShow.Id(123), seasonNumber = 1, episodeCount = 10),
+            TvSeasonFactory.aSeason(tvShowId = TvShow.Id(123), seasonNumber = 2, episodeCount = 8),
+        ))
+
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
+
+        val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
+        val result = handler.handle(query)
+
+        assertTrue(result.isRight())
+        result.fold(
+            { fail("Should not return error") },
+            { detail ->
+                assertEquals(2, detail.seasons.size)
+                assertEquals(10, detail.seasons[0].episodeCount)
+                assertEquals(8, detail.seasons[1].episodeCount)
+            }
+        )
+    }
+
+    @Test
+    fun `should return season without episode count when metadata does not exist`() {
+        val tmdbShow = TvShowFactory.aTvShow(
+            tmdbId = 123,
+            id = 123,
+            originalName = "Test Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+            lastSeasonNumber = 2,
+        )
+        tvShowRepository.save(tmdbShow)
+
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
+
+        val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
+        val result = handler.handle(query)
+
+        assertTrue(result.isRight())
+        result.fold(
+            { fail("Should not return error") },
+            { detail ->
+                assertEquals(2, detail.seasons.size)
+                assertNull(detail.seasons[0].episodeCount)
+            }
+        )
     }
 }

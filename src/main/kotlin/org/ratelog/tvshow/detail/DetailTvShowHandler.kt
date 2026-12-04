@@ -10,6 +10,8 @@ import org.ratelog.WatchRegion
 import org.ratelog.customlist.CustomList
 import org.ratelog.customlist.CustomListRepository
 import org.ratelog.tvshow.TvDescriptionRepository
+import org.ratelog.tvshow.TvSeason
+import org.ratelog.tvshow.TvSeasonRepository
 import org.ratelog.tvshow.TvShowRepository
 import org.ratelog.tmdb.TmdbClient
 import org.ratelog.tvshow.rating.TvRatingRepository
@@ -48,6 +50,7 @@ data class GetTvShowDetailResult(
 
 data class SeasonInfo(
     val seasonNumber: Int,
+    val episodeCount: Int?,
     val rating: SeasonRatingInfo?,
 )
 
@@ -68,17 +71,18 @@ class DetailTvShowHandler(
     private val tmdbClient: TmdbClient,
     private val tvShowRepository: TvShowRepository,
     private val tvDescriptionRepository: TvDescriptionRepository,
+    private val tvSeasonRepository: TvSeasonRepository,
     private val tvRatingRepository: TvRatingRepository,
     private val customListRepository: CustomListRepository,
 ) {
     @Transactional
     fun handle(query: GetTvShowDetail): Either<DetailTvShowHandlerError, GetTvShowDetailResult> = either {
-        val tmdbShow = tmdbClient.tvShowDetails(query.tmdbId)
+        val tmdbDetails = tmdbClient.tvShowDetailsWithSeasons(query.tmdbId)
             .mapLeft { DetailTvShowHandlerError.TvShowNotFound }
             .bind()
 
         val show = query.tmdbId.let(tvShowRepository::findByTmdbId)
-        val savedShow = show ?: tmdbShow.let(tvShowRepository::save)
+        val savedShow = show ?: tmdbDetails.show.let(tvShowRepository::save)
 
         if (!tvDescriptionRepository.existsAnyByTmdbId(savedShow.tmdbId)) {
             tmdbClient.tvTranslations(savedShow.tmdbId, savedShow.originalName).fold(
@@ -87,16 +91,33 @@ class DetailTvShowHandler(
             )
         }
 
+        val showId = savedShow.id!!
+
+        if (!tvSeasonRepository.existsAnyByTvShowId(showId)) {
+            tvSeasonRepository.saveAll(
+                tmdbDetails.seasons.map { season ->
+                    TvSeason(
+                        id = null,
+                        tvShowId = showId,
+                        seasonNumber = season.seasonNumber,
+                        episodeCount = season.episodeCount,
+                    )
+                }
+            )
+        }
+
         val description = tvDescriptionRepository.findByTmdbIdAndLang(savedShow.tmdbId, query.lang)
         val title = description?.name?.value ?: savedShow.originalName.value
         val overview = description?.overview?.value
 
-        val rating = tvRatingRepository.findByTvShowIdAndUserId(savedShow.id!!, query.userId)
-        val isFollowed = tvShowRepository.isFollowed(query.userId, savedShow.id)
+        val rating = tvRatingRepository.findByTvShowIdAndUserId(showId, query.userId)
+        val isFollowed = tvShowRepository.isFollowed(query.userId, showId)
         val ratingMap = rating?.seasonRatings?.associateBy { it.seasonNumber.value } ?: emptyMap()
+        val seasonMetadata = tvSeasonRepository.findByTvShowId(showId).associateBy { it.seasonNumber.value }
 
         val lastSeason = savedShow.lastSeasonNumber ?: 0
-        val seasons = (1..lastSeason)
+        val seasonNumbers = ((1..lastSeason) + seasonMetadata.keys).distinct().sorted()
+        val seasons = seasonNumbers
             .map { seasonNumber ->
                 val seasonRating = ratingMap[seasonNumber]
                 val ratingInfo = seasonRating?.let { sr ->
@@ -114,6 +135,7 @@ class DetailTvShowHandler(
                 }
                 SeasonInfo(
                     seasonNumber = seasonNumber,
+                    episodeCount = seasonMetadata[seasonNumber]?.episodeCount?.value,
                     rating = ratingInfo,
                 )
             }
@@ -122,7 +144,7 @@ class DetailTvShowHandler(
         val watchProviders = tmdbClient.tvWatchProviders(savedShow.tmdbId, WatchRegion.fromLang(query.lang)).getOrNull()
 
         GetTvShowDetailResult(
-            id = savedShow.id.value,
+            id = showId.value,
             tmdbId = savedShow.tmdbId.value,
             title = title,
             originalTitle = savedShow.originalName.value,
