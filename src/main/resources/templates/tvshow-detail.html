@@ -67,13 +67,28 @@
                     </div>
                 </div>
                 <div th:if="${season.hasRating}" class="season-card-body">
-                    <div class="rating-breakdown"
-                         th:data-categories="'directing:' + ${season.directing} + ',cinematography:' + ${season.cinematography} + ',acting:' + ${season.acting} + ',soundtrack:' + ${season.soundtrack} + ',screenplay:' + ${season.screenplay}"></div>
-                    <span class="visually-hidden" data-i18n-key="directing" th:text="#{tvshows.rating.category.directing}">Directing</span>
-                    <span class="visually-hidden" data-i18n-key="cinematography" th:text="#{tvshows.rating.category.cinematography}">Cinematography</span>
-                    <span class="visually-hidden" data-i18n-key="acting" th:text="#{tvshows.rating.category.acting}">Acting</span>
-                    <span class="visually-hidden" data-i18n-key="soundtrack" th:text="#{tvshows.rating.category.soundtrack}">Soundtrack</span>
-                    <span class="visually-hidden" data-i18n-key="screenplay" th:text="#{tvshows.rating.category.screenplay}">Screenplay</span>
+                    <div class="rating-categories">
+                        <span class="rating-category">
+                            <span class="rating-category-label" th:text="#{tvshows.rating.category.directing}">Directing</span>
+                            <span class="rating-category-value rating sm" th:text="${#strings.replace(#numbers.formatDecimal(season.directing, 1, 2), ',', '.')}">2.25</span>
+                        </span>
+                        <span class="rating-category">
+                            <span class="rating-category-label" th:text="#{tvshows.rating.category.cinematography}">Cinematography</span>
+                            <span class="rating-category-value rating sm" th:text="${#strings.replace(#numbers.formatDecimal(season.cinematography, 1, 2), ',', '.')}">5.00</span>
+                        </span>
+                        <span class="rating-category">
+                            <span class="rating-category-label" th:text="#{tvshows.rating.category.acting}">Acting</span>
+                            <span class="rating-category-value rating sm" th:text="${#strings.replace(#numbers.formatDecimal(season.acting, 1, 2), ',', '.')}">5.00</span>
+                        </span>
+                        <span class="rating-category">
+                            <span class="rating-category-label" th:text="#{tvshows.rating.category.soundtrack}">Soundtrack</span>
+                            <span class="rating-category-value rating sm" th:text="${#strings.replace(#numbers.formatDecimal(season.soundtrack, 1, 2), ',', '.')}">5.00</span>
+                        </span>
+                        <span class="rating-category">
+                            <span class="rating-category-label" th:text="#{tvshows.rating.category.screenplay}">Screenplay</span>
+                            <span class="rating-category-value rating sm" th:text="${#strings.replace(#numbers.formatDecimal(season.screenplay, 1, 2), ',', '.')}">7.75</span>
+                        </span>
+                    </div>
                     <div class="rating-detail-footer">
                         <div class="separator"></div>
                         <h4 th:if="${season.reviewTitle}" th:text="${season.reviewTitle}"></h4>
