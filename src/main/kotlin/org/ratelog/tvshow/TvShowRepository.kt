@@ -31,6 +31,7 @@ interface TvShowRepository {
     fun save(show: TvShow): TvShow
     fun findFollowedTvShows(userId: User.Id): List<TvShow>
     fun findActiveTvShows(): List<TvShow>
+    fun findTvShowsNeedingSeasonMetadataSync(): List<TvShow>
     fun isFollowed(userId: User.Id, showId: TvShow.Id): Boolean
     fun toggleFollow(userId: User.Id, showId: TvShow.Id)
 }

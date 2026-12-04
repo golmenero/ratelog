@@ -3,8 +3,11 @@ package org.ratelog.tmdb
 import org.ratelog.movie.Movie
 import org.ratelog.movie.MovieDescriptionRepository
 import org.ratelog.movie.MovieRepository
-import org.ratelog.tvshow.TvShow
 import org.ratelog.tvshow.TvDescriptionRepository
+import org.ratelog.tvshow.TvSeason
+import org.ratelog.tvshow.TvSeasonInfo
+import org.ratelog.tvshow.TvSeasonRepository
+import org.ratelog.tvshow.TvShow
 import org.ratelog.tvshow.TvShowRepository
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
@@ -19,6 +22,7 @@ class DailyJobToSyncMetadata(
     private val movieRepository: MovieRepository,
     private val tvDescriptionRepository: TvDescriptionRepository,
     private val movieDescriptionRepository: MovieDescriptionRepository,
+    private val tvSeasonRepository: TvSeasonRepository,
 ) {
     private val logger = LoggerFactory.getLogger(DailyJobToSyncMetadata::class.java)
 
@@ -39,10 +43,12 @@ class DailyJobToSyncMetadata(
     }
 
     private fun syncTvShows(executor: ExecutorService) {
-        val showsToSync = tvShowRepository.findActiveTvShows()
+        val activeShowIds = tvShowRepository.findActiveTvShows().mapNotNull { it.id }.toSet()
+        val showsToSync = tvShowRepository.findTvShowsNeedingSeasonMetadataSync()
 
         val futures = showsToSync.map { show ->
-            executor.submit { syncTvShow(show) }
+            val syncDetails = show.id != null && activeShowIds.contains(show.id)
+            executor.submit { syncTvShow(show, syncDetails) }
         }
 
         futures.forEach { it.get() }
@@ -58,15 +64,20 @@ class DailyJobToSyncMetadata(
         futures.forEach { it.get() }
     }
 
-    private fun syncTvShow(show: TvShow) {
+    private fun syncTvShow(show: TvShow, syncDetails: Boolean) {
         try {
-            tmdbClient.tvShowDetails(show.tmdbId)
+            tmdbClient.tvShowDetailsWithSeasons(show.tmdbId)
                 .fold(
                     { err -> logger.error("Failed to sync TV show: $err") },
-                    { it.copy(id = show.id).let(tvShowRepository::save) }
+                    { details ->
+                        if (syncDetails) {
+                            details.show.copy(id = show.id).let(tvShowRepository::save)
+                        }
+                        saveTvSeasons(show, details.seasons)
+                    }
                 )
 
-            if (!tvDescriptionRepository.existsAnyByTmdbId(show.tmdbId)) {
+            if (syncDetails && !tvDescriptionRepository.existsAnyByTmdbId(show.tmdbId)) {
                 tmdbClient.tvTranslations(show.tmdbId, show.originalName)
                     .fold(
                         { err -> logger.error("Failed to sync TV translations: $err") },
@@ -76,6 +87,21 @@ class DailyJobToSyncMetadata(
         } catch (e: Exception) {
             logger.error("Error syncing TV show", e)
         }
+    }
+
+    private fun saveTvSeasons(show: TvShow, seasons: List<TvSeasonInfo>) {
+        val showId = show.id ?: return
+
+        tvSeasonRepository.saveAll(
+            seasons.map { season ->
+                TvSeason(
+                    id = null,
+                    tvShowId = showId,
+                    seasonNumber = season.seasonNumber,
+                    episodeCount = season.episodeCount,
+                )
+            }
+        )
     }
 
     private fun syncMovie(movie: Movie) {

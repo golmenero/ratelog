@@ -3,6 +3,7 @@ package org.ratelog.test
 import org.ratelog.*
 import org.ratelog.movie.Movie
 import org.ratelog.movie.rating.Rating
+import org.ratelog.tvshow.TvSeason
 import org.ratelog.tvshow.TvShow
 import org.ratelog.tvshow.rating.SeasonRating
 import org.ratelog.tvshow.rating.TvRating
@@ -100,6 +101,22 @@ object TvShowFactory {
         lastSeasonNumber = lastSeasonNumber,
         lastSeasonAirDate = lastSeasonAirDate,
         nextSeasonAirDate = nextSeasonAirDate,
+    )
+}
+
+object TvSeasonFactory {
+    private val idGenerator = AtomicLong(1)
+
+    fun aSeason(
+        id: Long? = null,
+        tvShowId: TvShow.Id,
+        seasonNumber: Int = 1,
+        episodeCount: Int = 10,
+    ) = TvSeason(
+        id = id?.let { TvSeason.Id(it) },
+        tvShowId = tvShowId,
+        seasonNumber = SeasonNumber(seasonNumber),
+        episodeCount = EpisodeCount(episodeCount),
     )
 }
 

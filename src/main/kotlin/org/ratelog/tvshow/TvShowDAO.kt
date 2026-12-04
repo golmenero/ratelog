@@ -52,6 +52,16 @@ interface TvShowDAO : CrudRepository<TvShowEntity, Long> {
         """
     )
     fun findActiveTvShows(): List<TvShowEntity>
+
+    @Query(
+        """
+        SELECT tv.* FROM tv tv
+        WHERE tv.status IS NULL
+           OR tv.status NOT IN ('Ended', 'Canceled')
+           OR NOT EXISTS (SELECT 1 FROM tv_seasons ts WHERE ts.tv_show_id = tv.id)
+        """
+    )
+    fun findTvShowsNeedingSeasonMetadataSync(): List<TvShowEntity>
 }
 
 @Repository

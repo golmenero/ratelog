@@ -146,23 +146,11 @@ class TmdbClient(
         response?.results ?: emptyList()
     }
 
-    fun tvShowDetails(tmdbId: TmdbId): Either<TmdbError, TvShow> = either {
-        requireApiKey().bind()
-        rateLimiter.acquire()
+    fun tvShowDetails(tmdbId: TmdbId): Either<TmdbError, TvShow> =
+        fetchTvShow(tmdbId).map { it.toDomain() }
 
-        val response = restClient.get()
-            .uri { builder ->
-                builder.path("/tv/{id}")
-                    .queryParam("api_key", apiKey())
-                    .queryParam("language", Lang.en)
-                    .build(tmdbId.value)
-            }
-            .retrieve()
-            .body(TmdbTvShowResponse::class.java)
-
-        ensure(response != null) { TmdbError.TvShowNotFound }
-        response.toDomain()
-    }
+    fun tvShowDetailsWithSeasons(tmdbId: TmdbId): Either<TmdbError, TvShowDetails> =
+        fetchTvShow(tmdbId).map { it.toDomainWithSeasons() }
 
     fun movieTranslations(tmdbId: TmdbId, originalTitle: Title): Either<TmdbError, List<MovieDescription>> = either {
         requireApiKey().bind()
@@ -276,6 +264,24 @@ class TmdbClient(
         }
         val link = entry.link?.takeIf { it.isNotBlank() }?.let { Url(it) }
         return WatchProviders(region, flatrate, link)
+    }
+
+    private fun fetchTvShow(tmdbId: TmdbId): Either<TmdbError, TmdbTvShowResponse> = either {
+        requireApiKey().bind()
+        rateLimiter.acquire()
+
+        val response = restClient.get()
+            .uri { builder ->
+                builder.path("/tv/{id}")
+                    .queryParam("api_key", apiKey())
+                    .queryParam("language", Lang.en)
+                    .build(tmdbId.value)
+            }
+            .retrieve()
+            .body(TmdbTvShowResponse::class.java)
+
+        ensure(response != null) { TmdbError.TvShowNotFound }
+        response
     }
 
     private fun apiKey(): String =

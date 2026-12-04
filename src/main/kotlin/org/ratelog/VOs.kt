@@ -126,6 +126,12 @@ data class SeasonNumber(val value: Int) {
     }
 }
 
+data class EpisodeCount(val value: Int) {
+    init {
+        require(value >= 0) { "EpisodeCount must be greater than or equal to 0" }
+    }
+}
+
 data class Username(val value: String) {
     companion object {
         fun parse(value: String): Either<ParseError, Username> = either {

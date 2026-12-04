@@ -30,6 +30,9 @@ class TvShowRepositoryImpl(
     override fun findActiveTvShows(): List<TvShow> =
         tvShowDAO.findActiveTvShows().map { it.toDomain() }
 
+    override fun findTvShowsNeedingSeasonMetadataSync(): List<TvShow> =
+        tvShowDAO.findTvShowsNeedingSeasonMetadataSync().map { it.toDomain() }
+
     override fun isFollowed(userId: User.Id, showId: TvShow.Id): Boolean =
         tvFollowDAO.findByUserIdAndTvShowId(userId.value, showId.value).getOrNull() != null
 

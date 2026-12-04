@@ -1,6 +1,7 @@
 package org.ratelog.test
 
 import org.ratelog.*
+import org.ratelog.tvshow.TvSeasonRepository
 import org.ratelog.tvshow.TvShow
 import org.ratelog.tvshow.TvShowRepository
 import org.ratelog.user.User
@@ -8,7 +9,9 @@ import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-class InMemoryTvShowRepository : TvShowRepository {
+class InMemoryTvShowRepository(
+    private val tvSeasonRepository: TvSeasonRepository = InMemoryTvSeasonRepository(),
+) : TvShowRepository {
     private val store = ConcurrentHashMap<TvShow.Id, TvShow>()
     private val follows = ConcurrentHashMap<Pair<Long, Long>, Boolean>()
     private val idGenerator = AtomicLong(1)
@@ -33,6 +36,12 @@ class InMemoryTvShowRepository : TvShowRepository {
 
     override fun findActiveTvShows(): List<TvShow> =
         store.values.filter { it.status !in listOf(Status.ENDED, Status.CANCELED) }
+
+    override fun findTvShowsNeedingSeasonMetadataSync(): List<TvShow> =
+        store.values.filter { show ->
+            val isActive = show.status !in listOf(Status.ENDED, Status.CANCELED)
+            isActive || !tvSeasonRepository.existsAnyByTvShowId(show.id!!)
+        }
 
     override fun isFollowed(userId: User.Id, showId: TvShow.Id): Boolean =
         follows[Pair(userId.value, showId.value)] == true

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.ratelog.*
@@ -14,10 +15,13 @@ import org.ratelog.movie.MovieDescription
 import org.ratelog.test.InMemoryMovieDescriptionRepository
 import org.ratelog.test.InMemoryMovieRepository
 import org.ratelog.test.InMemoryTvDescriptionRepository
+import org.ratelog.test.InMemoryTvSeasonRepository
 import org.ratelog.test.InMemoryTvShowRepository
 import org.ratelog.test.MovieFactory
+import org.ratelog.test.TvSeasonFactory
 import org.ratelog.test.TvShowFactory
 import org.ratelog.tvshow.TvDescription
+import org.ratelog.tvshow.TvSeasonInfo
 import org.ratelog.tvshow.TvShow
 
 class DailyJobToSyncMetadataTest {
@@ -27,15 +31,17 @@ class DailyJobToSyncMetadataTest {
     private lateinit var movieRepository: InMemoryMovieRepository
     private lateinit var tvDescriptionRepository: InMemoryTvDescriptionRepository
     private lateinit var movieDescriptionRepository: InMemoryMovieDescriptionRepository
+    private lateinit var tvSeasonRepository: InMemoryTvSeasonRepository
     private lateinit var job: DailyJobToSyncMetadata
 
     @BeforeEach
     fun setUp() {
-        tvShowRepository = InMemoryTvShowRepository()
+        tvSeasonRepository = InMemoryTvSeasonRepository()
+        tvShowRepository = InMemoryTvShowRepository(tvSeasonRepository)
         movieRepository = InMemoryMovieRepository()
         tvDescriptionRepository = InMemoryTvDescriptionRepository()
         movieDescriptionRepository = InMemoryMovieDescriptionRepository()
-        job = DailyJobToSyncMetadata(tmdbClient, tvShowRepository, movieRepository, tvDescriptionRepository, movieDescriptionRepository)
+        job = DailyJobToSyncMetadata(tmdbClient, tvShowRepository, movieRepository, tvDescriptionRepository, movieDescriptionRepository, tvSeasonRepository)
     }
 
     @Test
@@ -44,8 +50,8 @@ class DailyJobToSyncMetadataTest {
         tvShowRepository.save(show)
 
         val updatedShow = show.copy(originalName = Title("Updated Name"))
-        whenever(tmdbClient.tvShowDetails(TmdbId(100))).thenReturn(updatedShow.right())
-        whenever(tmdbClient.tvTranslations(TmdbId(100), Title("a-title"))).thenReturn(emptyList<TvDescription>().right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(updatedShow, emptyList()).right())
+        whenever(tmdbClient.tvTranslations(TmdbId(100), Title("Test Show"))).thenReturn(emptyList<TvDescription>().right())
 
         job.sync()
 
@@ -61,7 +67,7 @@ class DailyJobToSyncMetadataTest {
 
         val updatedMovie = movie.copy(originalTitle = Title("Updated Title"))
         whenever(tmdbClient.movieDetails(TmdbId(200))).thenReturn(updatedMovie.right())
-        whenever(tmdbClient.movieTranslations(TmdbId(200), Title("a-title"))).thenReturn(emptyList<MovieDescription>().right())
+        whenever(tmdbClient.movieTranslations(TmdbId(200), Title("Test Movie"))).thenReturn(emptyList<MovieDescription>().right())
 
         job.sync()
 
@@ -71,7 +77,7 @@ class DailyJobToSyncMetadataTest {
     }
 
     @Test
-    fun `should not sync released or canceled tv shows`() {
+    fun `should not update details of released or canceled tv shows`() {
         val endedShow = TvShowFactory.aTvShow(id = 1, tmdbId = 100, originalName = "Ended Show", status = Status.ENDED)
         val canceledShow = TvShowFactory.aTvShow(id = 2, tmdbId = 101, originalName = "Canceled Show", status = Status.CANCELED)
         val activeShow = TvShowFactory.aTvShow(id = 3, tmdbId = 102, originalName = "Active Show", status = Status.RETURNING_SERIES)
@@ -79,13 +85,17 @@ class DailyJobToSyncMetadataTest {
         tvShowRepository.save(canceledShow)
         tvShowRepository.save(activeShow)
 
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(endedShow.copy(originalName = Title("Updated Ended")), emptyList()).right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(101))).thenReturn(TvShowDetails(canceledShow.copy(originalName = Title("Updated Canceled")), emptyList()).right())
         val updatedActiveShow = activeShow.copy(originalName = Title("Updated"))
-        whenever(tmdbClient.tvShowDetails(TmdbId(102))).thenReturn(updatedActiveShow.right())
-        whenever(tmdbClient.tvTranslations(TmdbId(102), Title("a-title"))).thenReturn(emptyList<TvDescription>().right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(102))).thenReturn(TvShowDetails(updatedActiveShow, emptyList()).right())
+        whenever(tmdbClient.tvTranslations(TmdbId(102), Title("Active Show"))).thenReturn(emptyList<TvDescription>().right())
 
         job.sync()
 
-        verify(tmdbClient).tvShowDetails(TmdbId(102))
+        assertEquals("Ended Show", tvShowRepository.findById(TvShow.Id(1))?.originalName?.value)
+        assertEquals("Canceled Show", tvShowRepository.findById(TvShow.Id(2))?.originalName?.value)
+        assertEquals("Updated", tvShowRepository.findById(TvShow.Id(3))?.originalName?.value)
     }
 
     @Test
@@ -99,7 +109,7 @@ class DailyJobToSyncMetadataTest {
 
         val updatedActiveMovie = activeMovie.copy(originalTitle = Title("Updated"))
         whenever(tmdbClient.movieDetails(TmdbId(202))).thenReturn(updatedActiveMovie.right())
-        whenever(tmdbClient.movieTranslations(TmdbId(202), Title("a-title"))).thenReturn(emptyList<MovieDescription>().right())
+        whenever(tmdbClient.movieTranslations(TmdbId(202), Title("Active"))).thenReturn(emptyList<MovieDescription>().right())
 
         job.sync()
 
@@ -113,10 +123,10 @@ class DailyJobToSyncMetadataTest {
         tvShowRepository.save(show1)
         tvShowRepository.save(show2)
 
-        whenever(tmdbClient.tvShowDetails(TmdbId(100))).thenReturn(TmdbError.MovieNotFound.left())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TmdbError.MovieNotFound.left())
         val updatedShow2 = show2.copy(originalName = Title("Updated"))
-        whenever(tmdbClient.tvShowDetails(TmdbId(101))).thenReturn(updatedShow2.right())
-        whenever(tmdbClient.tvTranslations(TmdbId(101), Title("a-title"))).thenReturn(emptyList<TvDescription>().right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(101))).thenReturn(TvShowDetails(updatedShow2, emptyList()).right())
+        whenever(tmdbClient.tvTranslations(TmdbId(101), Title("Show 2"))).thenReturn(emptyList<TvDescription>().right())
 
         job.sync()
 
@@ -135,7 +145,7 @@ class DailyJobToSyncMetadataTest {
         whenever(tmdbClient.movieDetails(TmdbId(200))).thenReturn(TmdbError.MovieNotFound.left())
         val updatedMovie2 = movie2.copy(originalTitle = Title("Updated"))
         whenever(tmdbClient.movieDetails(TmdbId(201))).thenReturn(updatedMovie2.right())
-        whenever(tmdbClient.movieTranslations(TmdbId(201), Title("a-title"))).thenReturn(emptyList<MovieDescription>().right())
+        whenever(tmdbClient.movieTranslations(TmdbId(201), Title("Movie 2"))).thenReturn(emptyList<MovieDescription>().right())
 
         job.sync()
 
@@ -174,7 +184,7 @@ class DailyJobToSyncMetadataTest {
 
         job.sync()
 
-        verify(tmdbClient, org.mockito.kotlin.never()).movieTranslations(TmdbId(200), Title("a-title"))
+        verify(tmdbClient, never()).movieTranslations(TmdbId(200), Title("a-title"))
     }
 
     @Test
@@ -186,7 +196,7 @@ class DailyJobToSyncMetadataTest {
             TvDescription(null,TmdbId(100), Lang.en, Title("EN Name"), Overview("EN Overview")),
             TvDescription(null,TmdbId(100), Lang.es, Title("ES Name"), Overview("ES Overview")),
         )
-        whenever(tmdbClient.tvShowDetails(TmdbId(100))).thenReturn(show.right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(show, emptyList()).right())
         whenever(tmdbClient.tvTranslations(TmdbId(100), Title("Test"))).thenReturn(translations.right())
 
         job.sync()
@@ -203,10 +213,78 @@ class DailyJobToSyncMetadataTest {
             TvDescription(null,TmdbId(100), Lang.en, Title("EN Name"), Overview("EN Overview"))
         ))
 
-        whenever(tmdbClient.tvShowDetails(TmdbId(100))).thenReturn(show.right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(show, emptyList()).right())
 
         job.sync()
 
-        verify(tmdbClient, org.mockito.kotlin.never()).tvTranslations(TmdbId(100), Title("a-title"))
+        verify(tmdbClient, never()).tvTranslations(TmdbId(100), Title("a-title"))
+    }
+
+    @Test
+    fun `should sync season metadata of an active tv show`() {
+        val show = TvShowFactory.aTvShow(id = 1, tmdbId = 100, originalName = "Test Show", status = Status.RETURNING_SERIES)
+        tvShowRepository.save(show)
+
+        val seasons = listOf(
+            TvSeasonInfo(SeasonNumber(1), EpisodeCount(10)),
+            TvSeasonInfo(SeasonNumber(2), EpisodeCount(8)),
+        )
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(show, seasons).right())
+        whenever(tmdbClient.tvTranslations(TmdbId(100), Title("Test Show"))).thenReturn(emptyList<TvDescription>().right())
+
+        job.sync()
+
+        val saved = tvSeasonRepository.findByTvShowId(TvShow.Id(1))
+        assertEquals(2, saved.size)
+        assertEquals(1, saved[0].seasonNumber.value)
+        assertEquals(10, saved[0].episodeCount.value)
+        assertEquals(2, saved[1].seasonNumber.value)
+        assertEquals(8, saved[1].episodeCount.value)
+    }
+
+    @Test
+    fun `should sync season metadata of an ended tv show without season metadata`() {
+        val show = TvShowFactory.aTvShow(id = 1, tmdbId = 100, originalName = "Test Show", status = Status.ENDED)
+        tvShowRepository.save(show)
+
+        val seasons = listOf(TvSeasonInfo(SeasonNumber(1), EpisodeCount(6)))
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(show, seasons).right())
+
+        job.sync()
+
+        val saved = tvSeasonRepository.findByTvShowId(TvShow.Id(1))
+        assertEquals(1, saved.size)
+        assertEquals(6, saved[0].episodeCount.value)
+    }
+
+    @Test
+    fun `should not sync season metadata of an ended tv show that already has it`() {
+        val show = TvShowFactory.aTvShow(id = 1, tmdbId = 100, originalName = "Test Show", status = Status.ENDED)
+        tvShowRepository.save(show)
+        tvSeasonRepository.saveAll(listOf(TvSeasonFactory.aSeason(tvShowId = TvShow.Id(1), seasonNumber = 1, episodeCount = 6)))
+
+        job.sync()
+
+        verify(tmdbClient, never()).tvShowDetailsWithSeasons(TmdbId(100))
+        val saved = tvSeasonRepository.findByTvShowId(TvShow.Id(1))
+        assertEquals(1, saved.size)
+        assertEquals(6, saved[0].episodeCount.value)
+    }
+
+    @Test
+    fun `should update episode count of an active tv show that already has season metadata`() {
+        val show = TvShowFactory.aTvShow(id = 1, tmdbId = 100, originalName = "Test Show", status = Status.RETURNING_SERIES)
+        tvShowRepository.save(show)
+        tvSeasonRepository.saveAll(listOf(TvSeasonFactory.aSeason(tvShowId = TvShow.Id(1), seasonNumber = 1, episodeCount = 6)))
+
+        val seasons = listOf(TvSeasonInfo(SeasonNumber(1), EpisodeCount(9)))
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(show, seasons).right())
+        whenever(tmdbClient.tvTranslations(TmdbId(100), Title("Test Show"))).thenReturn(emptyList<TvDescription>().right())
+
+        job.sync()
+
+        val saved = tvSeasonRepository.findByTvShowId(TvShow.Id(1))
+        assertEquals(1, saved.size)
+        assertEquals(9, saved[0].episodeCount.value)
     }
 }

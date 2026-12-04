@@ -2,15 +2,24 @@ package org.ratelog.tmdb
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
+import org.ratelog.EpisodeCount
 import org.ratelog.Genre
+import org.ratelog.SeasonNumber
 import org.ratelog.Status
 import org.ratelog.Title
 import org.ratelog.TmdbId
 import org.ratelog.Url
 import org.ratelog.toLocalDate
 import org.ratelog.movie.Movie
+import org.ratelog.tvshow.TvSeasonInfo
 import org.ratelog.tvshow.TvShow
 import java.time.LocalDate
+
+
+data class TvShowDetails(
+    val show: TvShow,
+    val seasons: List<TvSeasonInfo>,
+)
 
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -84,6 +93,20 @@ data class TmdbTvShowResponse(
             .minByOrNull { (_, date) -> date }
             ?.second,
     )
+
+    fun toDomainSeasons(): List<TvSeasonInfo> =
+        seasons.filter { it.seasonNumber > 0 }
+            .mapNotNull { season ->
+                season.episodeCount?.let { count ->
+                    TvSeasonInfo(
+                        seasonNumber = SeasonNumber(season.seasonNumber),
+                        episodeCount = EpisodeCount(count),
+                    )
+                }
+            }
+
+    fun toDomainWithSeasons(): TvShowDetails =
+        TvShowDetails(show = toDomain(), seasons = toDomainSeasons())
 }
 
 @JsonIgnoreProperties(ignoreUnknown = true)
