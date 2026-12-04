@@ -13,6 +13,7 @@ import org.ratelog.tvshow.TvDescriptionRepository
 import org.ratelog.tvshow.TvSeason
 import org.ratelog.tvshow.TvSeasonRepository
 import org.ratelog.tvshow.TvShowRepository
+import org.ratelog.tvshow.progress.EpisodeProgressRepository
 import org.ratelog.tmdb.TmdbClient
 import org.ratelog.tvshow.rating.TvRatingRepository
 import org.ratelog.user.User
@@ -51,6 +52,7 @@ data class GetTvShowDetailResult(
 data class SeasonInfo(
     val seasonNumber: Int,
     val episodeCount: Int?,
+    val nextEpisode: Int,
     val rating: SeasonRatingInfo?,
 )
 
@@ -72,6 +74,7 @@ class DetailTvShowHandler(
     private val tvShowRepository: TvShowRepository,
     private val tvDescriptionRepository: TvDescriptionRepository,
     private val tvSeasonRepository: TvSeasonRepository,
+    private val episodeProgressRepository: EpisodeProgressRepository,
     private val tvRatingRepository: TvRatingRepository,
     private val customListRepository: CustomListRepository,
 ) {
@@ -114,6 +117,8 @@ class DetailTvShowHandler(
         val isFollowed = tvShowRepository.isFollowed(query.userId, showId)
         val ratingMap = rating?.seasonRatings?.associateBy { it.seasonNumber.value } ?: emptyMap()
         val seasonMetadata = tvSeasonRepository.findByTvShowId(showId).associateBy { it.seasonNumber.value }
+        val progressMap = episodeProgressRepository.findByUserIdAndTvShowId(query.userId, showId)
+            .associateBy { it.seasonNumber.value }
 
         val lastSeason = savedShow.lastSeasonNumber ?: 0
         val seasonNumbers = ((1..lastSeason) + seasonMetadata.keys).distinct().sorted()
@@ -136,6 +141,7 @@ class DetailTvShowHandler(
                 SeasonInfo(
                     seasonNumber = seasonNumber,
                     episodeCount = seasonMetadata[seasonNumber]?.episodeCount?.value,
+                    nextEpisode = progressMap[seasonNumber]?.episodeNumber?.value ?: 1,
                     rating = ratingInfo,
                 )
             }

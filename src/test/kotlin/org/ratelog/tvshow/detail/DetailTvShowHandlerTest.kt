@@ -10,6 +10,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.ratelog.*
 import org.ratelog.test.InMemoryCustomListRepository
+import org.ratelog.test.InMemoryEpisodeProgressRepository
 import org.ratelog.test.InMemoryTvDescriptionRepository
 import org.ratelog.test.InMemoryTvRatingRepository
 import org.ratelog.test.InMemoryTvSeasonRepository
@@ -22,6 +23,7 @@ import org.ratelog.tmdb.TvShowDetails
 import org.ratelog.tvshow.TvDescription
 import org.ratelog.tvshow.TvSeasonInfo
 import org.ratelog.tvshow.TvShow
+import org.ratelog.tvshow.progress.EpisodeProgress
 import org.ratelog.user.User
 import java.time.Instant
 import java.time.LocalDate
@@ -32,6 +34,7 @@ class DetailTvShowHandlerTest {
     private lateinit var tvShowRepository: InMemoryTvShowRepository
     private lateinit var tvDescriptionRepository: InMemoryTvDescriptionRepository
     private lateinit var tvSeasonRepository: InMemoryTvSeasonRepository
+    private lateinit var episodeProgressRepository: InMemoryEpisodeProgressRepository
     private lateinit var tvRatingRepository: InMemoryTvRatingRepository
     private lateinit var customListRepository: InMemoryCustomListRepository
     private lateinit var handler: DetailTvShowHandler
@@ -41,9 +44,10 @@ class DetailTvShowHandlerTest {
         tvShowRepository = InMemoryTvShowRepository()
         tvDescriptionRepository = InMemoryTvDescriptionRepository()
         tvSeasonRepository = InMemoryTvSeasonRepository()
+        episodeProgressRepository = InMemoryEpisodeProgressRepository()
         tvRatingRepository = InMemoryTvRatingRepository()
         customListRepository = InMemoryCustomListRepository()
-        handler = DetailTvShowHandler(tmdbClient, tvShowRepository, tvDescriptionRepository, tvSeasonRepository, tvRatingRepository, customListRepository)
+        handler = DetailTvShowHandler(tmdbClient, tvShowRepository, tvDescriptionRepository, tvSeasonRepository, episodeProgressRepository, tvRatingRepository, customListRepository)
         whenever(tmdbClient.tvWatchProviders(any(), any())).thenReturn(WatchProviders(WatchRegion("ES"), emptyList(), null).right())
     }
 
@@ -310,6 +314,41 @@ class DetailTvShowHandlerTest {
             { detail ->
                 assertEquals(2, detail.seasons.size)
                 assertNull(detail.seasons[0].episodeCount)
+            }
+        )
+    }
+
+    @Test
+    fun `should return current episode of each season`() {
+        val tmdbShow = TvShowFactory.aTvShow(
+            tmdbId = 123,
+            id = 123,
+            originalName = "Test Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+            lastSeasonNumber = 2,
+        )
+        tvShowRepository.save(tmdbShow)
+        episodeProgressRepository.save(
+            EpisodeProgress(
+                id = null,
+                userId = User.Id(1),
+                tvShowId = TvShow.Id(123),
+                seasonNumber = SeasonNumber(2),
+                episodeNumber = EpisodeNumber(4),
+            )
+        )
+
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
+
+        val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
+        val result = handler.handle(query)
+
+        assertTrue(result.isRight())
+        result.fold(
+            { fail("Should not return error") },
+            { detail ->
+                assertEquals(1, detail.seasons[0].nextEpisode)
+                assertEquals(4, detail.seasons[1].nextEpisode)
             }
         )
     }

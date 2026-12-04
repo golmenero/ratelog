@@ -56,15 +56,32 @@
         <div th:if="${show != null && !#lists.isEmpty(show.seasons)}">
             <div th:each="season : ${show.seasons}" class="card season-card"
                  th:classappend="${season.hasRating} ? 'clickable expandable' : ''">
-                <div class="season-card-header flex separate">
-                    <span class="text-soft" th:if="${season.seasonNumber != null}" th:text="#{tvshows.season.prefix} + ${season.seasonNumber}">Season 1</span>
-                    <div class="flex gap centered">
-                        <span class="text-soft" th:if="${season.episodeCount != null}" th:text="#{tvshows.season.episodes(${season.episodeCount})}">8 episodes</span>
-                        <span th:if="${season.hasRating}" class="rating sm" th:text="${#strings.replace(#numbers.formatDecimal(season.score, 1, 2), ',', '.')}">5.73</span>
-                        <button th:unless="${season.hasRating}" type="button" class="season-rate-btn" style="padding: 0;" data-open-modal="rateTvShowModal" data-modal-mode="create" th:data-season="${season.seasonNumber}">
-                            <i data-lucide="star"></i>
-                        </button>
-                    </div>
+                <div class="season-card-header">
+                    <h3 class="season-title" th:if="${season.seasonNumber != null}" th:text="#{tvshows.season.prefix} + ${season.seasonNumber}">Season 1</h3>
+                    <span class="text-soft season-episodes" th:if="${season.episodeCount != null}" th:text="#{tvshows.season.episodes(${season.episodeCount})}">8 episodes</span>
+                    <span th:if="${season.hasRating}" class="rating sm season-rating" th:text="${#strings.replace(#numbers.formatDecimal(season.score, 1, 2), ',', '.')}">5.73</span>
+                    <button th:unless="${season.hasRating}" type="button" class="season-rate-btn season-rating" style="padding: 0;" data-open-modal="rateTvShowModal" data-modal-mode="create" th:data-season="${season.seasonNumber}">
+                        <i data-lucide="star"></i>
+                    </button>
+                        <div class="episode-progress-wrap">
+                            <span class="text-soft" th:if="${season.episodeCount == null or season.nextEpisode < season.episodeCount}" th:text="#{tvshows.season.episode.last.watched}">Next to watch</span>
+                            <span class="episode-progress-finished" th:if="${season.episodeCount != null and season.nextEpisode >= season.episodeCount}" th:text="#{tvshows.season.episode.finished}">Finished!</span>
+                            <form class="episode-progress" th:action="@{/tv/progress}" method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                <input type="hidden" name="tvShowId" th:value="${show.id}" />
+                                <input type="hidden" name="tmdbId" th:value="${show.tmdbId}" />
+                                <input type="hidden" name="seasonNumber" th:value="${season.seasonNumber}" />
+                                <button type="submit" name="delta" value="-1" class="episode-progress-btn" th:disabled="${season.nextEpisode == 1}" th:aria-label="#{tvshows.season.episode.previous}">
+                                    <i data-lucide="minus"></i>
+                                </button>
+                                <span class="episode-progress-value" th:text="${season.nextEpisode}">1</span>
+                                <button type="submit" name="delta" value="1" class="episode-progress-btn"
+                                        th:disabled="${season.episodeCount != null and season.nextEpisode >= season.episodeCount}"
+                                        th:aria-label="#{tvshows.season.episode.next}">
+                                    <i data-lucide="plus"></i>
+                                </button>
+                            </form>
+                        </div>
                 </div>
                 <div th:if="${season.hasRating}" class="season-card-body">
                     <div class="rating-categories">

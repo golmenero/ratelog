@@ -26,6 +26,7 @@ data class TvShowDetailResponse(
 data class SeasonResponse(
     val seasonNumber: Int,
     val episodeCount: Int?,
+    val nextEpisode: Int,
     val hasRating: Boolean,
     val directing: Double?,
     val cinematography: Double?,
@@ -81,6 +82,7 @@ class DetailTvShowController(
                 SeasonResponse(
                     seasonNumber = s.seasonNumber,
                     episodeCount = s.episodeCount,
+                    nextEpisode = s.nextEpisode,
                     hasRating = s.rating != null,
                     directing = s.rating?.directing,
                     cinematography = s.rating?.cinematography,
