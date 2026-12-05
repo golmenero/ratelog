@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 ### ➕ Added
+- The tops (movies and TV shows) can now be filtered by release year.
 ### ⚡ Changed
 - Refactor of the feed.
 - Refactor of the profile.
