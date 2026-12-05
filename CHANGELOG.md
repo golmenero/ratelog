@@ -4,8 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 ### ➕ Added
+- TV show details now show the number of episodes of each season and include a control to keep track of the next episode to watch.
 ### ⚡ Changed
+- The metadata sync job now only refreshes the movies and TV shows that still need it, instead of refreshing the whole catalog every day.
+- The rating interface on the media detail pages has been reworked.
 ### 🔧 Fixed
+- Translations are now updated instead of duplicated when a movie or a TV show is synced again.
 
 ## Release v2.4.0
 ### ➕ Added
