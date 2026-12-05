@@ -12,6 +12,7 @@ import org.mockito.kotlin.whenever
 import org.ratelog.*
 import org.ratelog.movie.Movie
 import org.ratelog.movie.MovieDescription
+import org.ratelog.movie.refresh.RefreshMovieMetadataHandler
 import org.ratelog.test.InMemoryMovieDescriptionRepository
 import org.ratelog.test.InMemoryMovieRepository
 import org.ratelog.test.InMemoryTvDescriptionRepository
@@ -23,6 +24,7 @@ import org.ratelog.test.TvShowFactory
 import org.ratelog.tvshow.TvDescription
 import org.ratelog.tvshow.TvSeasonInfo
 import org.ratelog.tvshow.TvShow
+import org.ratelog.tvshow.refresh.RefreshTvShowMetadataHandler
 import java.time.LocalDate
 
 class DailyJobToSyncMetadataTest {
@@ -42,7 +44,12 @@ class DailyJobToSyncMetadataTest {
         movieRepository = InMemoryMovieRepository()
         tvDescriptionRepository = InMemoryTvDescriptionRepository()
         movieDescriptionRepository = InMemoryMovieDescriptionRepository()
-        job = DailyJobToSyncMetadata(tmdbClient, tvShowRepository, movieRepository, tvDescriptionRepository, movieDescriptionRepository, tvSeasonRepository)
+        job = DailyJobToSyncMetadata(
+            tvShowRepository,
+            movieRepository,
+            RefreshTvShowMetadataHandler(tmdbClient, tvShowRepository, tvDescriptionRepository, tvSeasonRepository),
+            RefreshMovieMetadataHandler(tmdbClient, movieRepository, movieDescriptionRepository),
+        )
     }
 
     @Test

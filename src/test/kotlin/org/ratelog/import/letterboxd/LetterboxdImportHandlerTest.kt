@@ -8,12 +8,15 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.ratelog.*
 import org.ratelog.movie.Movie
+import org.ratelog.movie.MovieDescription
+import org.ratelog.movie.refresh.RefreshMovieMetadataHandler
 import org.ratelog.test.*
 import org.ratelog.tmdb.TmdbClient
 import org.ratelog.tmdb.TmdbGenreResponse
 import org.ratelog.tmdb.TmdbMovieResponse
 import org.ratelog.tmdb.TmdbSearchResponse
 import org.ratelog.tmdb.TmdbTvShowResponse
+import org.ratelog.tvshow.refresh.RefreshTvShowMetadataHandler
 import org.ratelog.user.User
 import java.time.Instant
 import java.time.LocalDate
@@ -43,12 +46,10 @@ class LetterboxdImportHandlerTest {
         handler = LetterboxdImportHandler(
             csvParser,
             tmdbClient,
-            movieRepository,
-            movieDescriptionRepository,
             ratingRepository,
-            tvShowRepository,
-            tvDescriptionRepository,
             tvRatingRepository,
+            RefreshMovieMetadataHandler(tmdbClient, movieRepository, movieDescriptionRepository),
+            RefreshTvShowMetadataHandler(tmdbClient, tvShowRepository, tvDescriptionRepository, InMemoryTvSeasonRepository()),
         )
     }
 
@@ -98,6 +99,8 @@ class LetterboxdImportHandlerTest {
         )
         val searchResponse = TmdbSearchResponse(results = listOf(movieSearchResponse), totalPages = 1)
         whenever(tmdbClient.searchMovies("The Shawshank Redemption", Lang.en)).thenReturn((searchResponse.results to searchResponse.totalPages).right())
+        whenever(tmdbClient.movieDetails(TmdbId(278))).thenReturn(movie.right())
+        whenever(tmdbClient.movieTranslations(TmdbId(278), Title("The Shawshank Redemption"))).thenReturn(emptyList<MovieDescription>().right())
 
         val command = ImportLetterboxdCommand(
             userId = User.Id(1),

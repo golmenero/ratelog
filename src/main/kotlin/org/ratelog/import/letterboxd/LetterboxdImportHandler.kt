@@ -5,17 +5,15 @@ import arrow.core.raise.either
 import org.ratelog.Score
 import org.ratelog.SeasonNumber
 import org.ratelog.TmdbId
-import org.ratelog.movie.MovieRepository
-import org.ratelog.movie.MovieDescriptionRepository
 import org.ratelog.movie.rating.Rating
 import org.ratelog.movie.rating.RatingRepository
-import org.ratelog.movie.withResolvedUpdateFlag
+import org.ratelog.movie.refresh.RefreshMovieMetadata
+import org.ratelog.movie.refresh.RefreshMovieMetadataHandler
 import org.ratelog.tmdb.TmdbClient
-import org.ratelog.tvshow.TvShowRepository
-import org.ratelog.tvshow.TvDescriptionRepository
 import org.ratelog.tvshow.rating.TvRating
 import org.ratelog.tvshow.rating.TvRatingRepository
-import org.ratelog.tvshow.withResolvedUpdateFlag
+import org.ratelog.tvshow.refresh.RefreshTvShowMetadata
+import org.ratelog.tvshow.refresh.RefreshTvShowMetadataHandler
 import org.ratelog.user.User
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -39,12 +37,10 @@ data class ImportLetterboxdResult(
 class LetterboxdImportHandler(
     private val csvParser: LetterboxdCsvParser,
     private val tmdbClient: TmdbClient,
-    private val movieRepository: MovieRepository,
-    private val movieDescriptionRepository: MovieDescriptionRepository,
     private val ratingRepository: RatingRepository,
-    private val tvShowRepository: TvShowRepository,
-    private val tvDescriptionRepository: TvDescriptionRepository,
     private val tvRatingRepository: TvRatingRepository,
+    private val refreshMovieMetadataHandler: RefreshMovieMetadataHandler,
+    private val refreshTvShowMetadataHandler: RefreshTvShowMetadataHandler,
 ) {
     private val concurrencyLimit = 10
 
@@ -110,22 +106,10 @@ class LetterboxdImportHandler(
 
             if (matchingMovie != null) {
                 val tmdbId = TmdbId(matchingMovie.id)
-                val existingMovie = movieRepository.findByTmdbId(tmdbId)
-                
-                if (existingMovie != null) {
-                    return processMovie(existingMovie, score, userId)
-                }
+                val movie = refreshMovieMetadataHandler.handle(RefreshMovieMetadata(tmdbId)).getOrNull()?.movie
 
-                val movieDetails = tmdbClient.movieDetails(tmdbId)
-                if (movieDetails.isRight()) {
-                    val savedMovie = movieRepository.save(movieDetails.getOrNull()!!.withResolvedUpdateFlag())
-
-                    tmdbClient.movieTranslations(savedMovie.tmdbId, savedMovie.originalTitle).fold(
-                        { },
-                        { movieDescriptionRepository.saveAll(it) }
-                    )
-
-                    return processMovie(savedMovie, score, userId)
+                if (movie != null) {
+                    return processMovie(movie, score, userId)
                 }
             }
         }
@@ -140,22 +124,10 @@ class LetterboxdImportHandler(
 
             if (matchingTvShow != null) {
                 val tmdbId = TmdbId(matchingTvShow.id)
-                val existingTvShow = tvShowRepository.findByTmdbId(tmdbId)
-                
-                if (existingTvShow != null) {
-                    return processTvShow(existingTvShow, score, userId)
-                }
+                val show = refreshTvShowMetadataHandler.handle(RefreshTvShowMetadata(tmdbId)).getOrNull()?.show
 
-                val tvShowDetails = tmdbClient.tvShowDetails(tmdbId)
-                if (tvShowDetails.isRight()) {
-                    val savedTvShow = tvShowRepository.save(tvShowDetails.getOrNull()!!.withResolvedUpdateFlag())
-
-                    tmdbClient.tvTranslations(savedTvShow.tmdbId, savedTvShow.originalName).fold(
-                        { },
-                        { tvDescriptionRepository.saveAll(it) }
-                    )
-
-                    return processTvShow(savedTvShow, score, userId)
+                if (show != null) {
+                    return processTvShow(show, score, userId)
                 }
             }
         }

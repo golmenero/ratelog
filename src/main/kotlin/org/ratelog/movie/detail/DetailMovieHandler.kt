@@ -12,7 +12,8 @@ import org.ratelog.customlist.CustomListRepository
 import org.ratelog.movie.MovieDescriptionRepository
 import org.ratelog.movie.MovieRepository
 import org.ratelog.movie.rating.RatingRepository
-import org.ratelog.movie.withResolvedUpdateFlag
+import org.ratelog.movie.refresh.RefreshMovieMetadata
+import org.ratelog.movie.refresh.RefreshMovieMetadataHandler
 import org.ratelog.tmdb.TmdbClient
 import org.ratelog.user.User
 import org.springframework.stereotype.Component
@@ -53,6 +54,7 @@ data class GetMovieDetailResult(
 @Component
 class DetailMovieHandler(
     private val tmdbClient: TmdbClient,
+    private val refreshMovieMetadataHandler: RefreshMovieMetadataHandler,
     private val movieRepository: MovieRepository,
     private val movieDescriptionRepository: MovieDescriptionRepository,
     private val ratingRepository: RatingRepository,
@@ -60,19 +62,10 @@ class DetailMovieHandler(
 ) {
     @Transactional
     fun handle(query: GetMovieDetail): Either<DetailMovieHandlerError, GetMovieDetailResult> = either {
-        val storedMovie = query.tmdbId.let(movieRepository::findByTmdbId)
-        val savedMovie = storedMovie
-            ?.takeIf { !it.needsUpdate }
-            ?: tmdbClient.movieDetails(query.tmdbId)
-                .bind()
-                .let { tmdb -> movieRepository.save(tmdb.copy(id = storedMovie?.id).withResolvedUpdateFlag()) }
-
-        if (!movieDescriptionRepository.existsAnyByTmdbId(savedMovie.tmdbId)) {
-            tmdbClient.movieTranslations(savedMovie.tmdbId, savedMovie.originalTitle).fold(
-                { },
-                { movieDescriptionRepository.saveAll(it) }
-            )
-        }
+        val savedMovie = refreshMovieMetadataHandler.handle(RefreshMovieMetadata(query.tmdbId))
+            .mapLeft { DetailMovieHandlerError.MovieNotFound }
+            .bind()
+            .movie
 
         val description = movieDescriptionRepository.findByTmdbIdAndLang(savedMovie.tmdbId, query.lang)
         val title = description?.title?.value ?: savedMovie.originalTitle.value

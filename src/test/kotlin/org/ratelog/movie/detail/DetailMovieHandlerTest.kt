@@ -11,6 +11,7 @@ import org.mockito.kotlin.whenever
 import org.ratelog.*
 import org.ratelog.movie.Movie
 import org.ratelog.movie.MovieDescription
+import org.ratelog.movie.refresh.RefreshMovieMetadataHandler
 import org.ratelog.test.InMemoryCustomListRepository
 import org.ratelog.test.InMemoryMovieDescriptionRepository
 import org.ratelog.test.InMemoryMovieRepository
@@ -35,7 +36,14 @@ class DetailMovieHandlerTest {
         movieDescriptionRepository = InMemoryMovieDescriptionRepository()
         ratingRepository = InMemoryRatingRepository()
         customListRepository = InMemoryCustomListRepository()
-        handler = DetailMovieHandler(tmdbClient, movieRepository, movieDescriptionRepository, ratingRepository, customListRepository)
+        handler = DetailMovieHandler(
+            tmdbClient,
+            RefreshMovieMetadataHandler(tmdbClient, movieRepository, movieDescriptionRepository),
+            movieRepository,
+            movieDescriptionRepository,
+            ratingRepository,
+            customListRepository,
+        )
         whenever(tmdbClient.movieWatchProviders(any(), any())).thenReturn(WatchProviders(WatchRegion("ES"), emptyList(), null).right())
     }
 

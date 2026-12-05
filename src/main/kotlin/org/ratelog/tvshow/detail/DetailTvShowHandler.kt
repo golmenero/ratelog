@@ -14,7 +14,8 @@ import org.ratelog.tvshow.TvSeason
 import org.ratelog.tvshow.TvSeasonRepository
 import org.ratelog.tvshow.TvShowRepository
 import org.ratelog.tvshow.progress.EpisodeProgressRepository
-import org.ratelog.tvshow.withResolvedUpdateFlag
+import org.ratelog.tvshow.refresh.RefreshTvShowMetadata
+import org.ratelog.tvshow.refresh.RefreshTvShowMetadataHandler
 import org.ratelog.tmdb.TmdbClient
 import org.ratelog.tvshow.rating.TvRatingRepository
 import org.ratelog.user.User
@@ -72,6 +73,7 @@ data class SeasonRatingInfo(
 @Component
 class DetailTvShowHandler(
     private val tmdbClient: TmdbClient,
+    private val refreshTvShowMetadataHandler: RefreshTvShowMetadataHandler,
     private val tvShowRepository: TvShowRepository,
     private val tvDescriptionRepository: TvDescriptionRepository,
     private val tvSeasonRepository: TvSeasonRepository,
@@ -81,34 +83,10 @@ class DetailTvShowHandler(
 ) {
     @Transactional
     fun handle(query: GetTvShowDetail): Either<DetailTvShowHandlerError, GetTvShowDetailResult> = either {
-        val storedShow = query.tmdbId.let(tvShowRepository::findByTmdbId)
-        val savedShow = storedShow
-            ?.takeIf { !it.needsUpdate }
-            ?: tmdbClient.tvShowDetailsWithSeasons(query.tmdbId)
-                .mapLeft { DetailTvShowHandlerError.TvShowNotFound }
-                .bind()
-                .let { tmdb ->
-                    val show = tvShowRepository.save(tmdb.show.copy(id = storedShow?.id).withResolvedUpdateFlag())
-                    val showId = show.id!!
-                    tvSeasonRepository.saveAll(
-                        tmdb.seasons.map { season ->
-                            TvSeason(
-                                id = null,
-                                tvShowId = showId,
-                                seasonNumber = season.seasonNumber,
-                                episodeCount = season.episodeCount,
-                            )
-                        }
-                    )
-                    show
-                }
-
-        if (!tvDescriptionRepository.existsAnyByTmdbId(savedShow.tmdbId)) {
-            tmdbClient.tvTranslations(savedShow.tmdbId, savedShow.originalName).fold(
-                { },
-                { tvDescriptionRepository.saveAll(it) }
-            )
-        }
+        val savedShow = refreshTvShowMetadataHandler.handle(RefreshTvShowMetadata(query.tmdbId))
+            .mapLeft { DetailTvShowHandlerError.TvShowNotFound }
+            .bind()
+            .show
 
         val showId = savedShow.id!!
 

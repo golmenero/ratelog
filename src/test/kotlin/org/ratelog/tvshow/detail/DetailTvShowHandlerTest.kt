@@ -25,6 +25,7 @@ import org.ratelog.tvshow.TvDescription
 import org.ratelog.tvshow.TvSeasonInfo
 import org.ratelog.tvshow.TvShow
 import org.ratelog.tvshow.progress.EpisodeProgress
+import org.ratelog.tvshow.refresh.RefreshTvShowMetadataHandler
 import org.ratelog.user.User
 import java.time.Instant
 import java.time.LocalDate
@@ -48,7 +49,16 @@ class DetailTvShowHandlerTest {
         episodeProgressRepository = InMemoryEpisodeProgressRepository()
         tvRatingRepository = InMemoryTvRatingRepository()
         customListRepository = InMemoryCustomListRepository()
-        handler = DetailTvShowHandler(tmdbClient, tvShowRepository, tvDescriptionRepository, tvSeasonRepository, episodeProgressRepository, tvRatingRepository, customListRepository)
+        handler = DetailTvShowHandler(
+            tmdbClient,
+            RefreshTvShowMetadataHandler(tmdbClient, tvShowRepository, tvDescriptionRepository, tvSeasonRepository),
+            tvShowRepository,
+            tvDescriptionRepository,
+            tvSeasonRepository,
+            episodeProgressRepository,
+            tvRatingRepository,
+            customListRepository,
+        )
         whenever(tmdbClient.tvWatchProviders(any(), any())).thenReturn(WatchProviders(WatchRegion("ES"), emptyList(), null).right())
     }
 
