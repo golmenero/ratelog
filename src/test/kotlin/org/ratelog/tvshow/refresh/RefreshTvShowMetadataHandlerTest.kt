@@ -5,6 +5,7 @@ import arrow.core.right
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -41,6 +42,7 @@ class RefreshTvShowMetadataHandlerTest {
         tvDescriptionRepository = InMemoryTvDescriptionRepository()
         tvSeasonRepository = InMemoryTvSeasonRepository()
         handler = RefreshTvShowMetadataHandler(tmdbClient, tvShowRepository, tvDescriptionRepository, tvSeasonRepository)
+        whenever(tmdbClient.tvTranslations(any(), any())).thenReturn(emptyList<TvDescription>().right())
     }
 
     @Test
@@ -222,7 +224,7 @@ class RefreshTvShowMetadataHandlerTest {
 
         handler.handle(RefreshTvShowMetadata(TmdbId(123)))
 
-        verify(tmdbClient, never()).tvTranslations(TmdbId(123), Title("a-title"))
+        verify(tmdbClient, never()).tvTranslations(any(), any())
     }
 
     @Test

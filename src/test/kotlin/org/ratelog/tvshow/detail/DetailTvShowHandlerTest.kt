@@ -60,6 +60,7 @@ class DetailTvShowHandlerTest {
             customListRepository,
         )
         whenever(tmdbClient.tvWatchProviders(any(), any())).thenReturn(WatchProviders(WatchRegion("ES"), emptyList(), null).right())
+        whenever(tmdbClient.tvTranslations(any(), any())).thenReturn(emptyList<TvDescription>().right())
     }
 
     @Test
@@ -244,7 +245,7 @@ class DetailTvShowHandlerTest {
         val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
         handler.handle(query)
 
-        verify(tmdbClient, org.mockito.kotlin.never()).tvTranslations(TmdbId(123), Title("a-title"))
+        verify(tmdbClient, org.mockito.kotlin.never()).tvTranslations(any(), any())
     }
 
     @Test

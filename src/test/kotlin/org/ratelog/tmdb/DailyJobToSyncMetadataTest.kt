@@ -5,6 +5,7 @@ import arrow.core.right
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -50,6 +51,8 @@ class DailyJobToSyncMetadataTest {
             RefreshTvShowMetadataHandler(tmdbClient, tvShowRepository, tvDescriptionRepository, tvSeasonRepository),
             RefreshMovieMetadataHandler(tmdbClient, movieRepository, movieDescriptionRepository),
         )
+        whenever(tmdbClient.tvTranslations(any(), any())).thenReturn(emptyList<TvDescription>().right())
+        whenever(tmdbClient.movieTranslations(any(), any())).thenReturn(emptyList<MovieDescription>().right())
     }
 
     @Test
@@ -297,7 +300,7 @@ class DailyJobToSyncMetadataTest {
 
         job.sync()
 
-        verify(tmdbClient, never()).movieTranslations(TmdbId(200), Title("a-title"))
+        verify(tmdbClient, never()).movieTranslations(any(), any())
     }
 
     @Test
@@ -330,7 +333,7 @@ class DailyJobToSyncMetadataTest {
 
         job.sync()
 
-        verify(tmdbClient, never()).tvTranslations(TmdbId(100), Title("a-title"))
+        verify(tmdbClient, never()).tvTranslations(any(), any())
     }
 
     @Test

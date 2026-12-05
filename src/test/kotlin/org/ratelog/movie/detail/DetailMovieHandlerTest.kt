@@ -45,6 +45,7 @@ class DetailMovieHandlerTest {
             customListRepository,
         )
         whenever(tmdbClient.movieWatchProviders(any(), any())).thenReturn(WatchProviders(WatchRegion("ES"), emptyList(), null).right())
+        whenever(tmdbClient.movieTranslations(any(), any())).thenReturn(emptyList<MovieDescription>().right())
     }
 
     @Test
@@ -204,7 +205,7 @@ class DetailMovieHandlerTest {
         val query = GetMovieDetail(User.Id(1), TmdbId(123), Lang.en)
         handler.handle(query)
 
-        verify(tmdbClient, org.mockito.kotlin.never()).movieTranslations(TmdbId(123), Title("a-title"))
+        verify(tmdbClient, org.mockito.kotlin.never()).movieTranslations(any(), any())
     }
 
     @Test
