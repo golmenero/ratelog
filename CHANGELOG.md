@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 ### ➕ Added
+### ⚡ Changed
+### 🔧 Fixed
+
+## Release v2.5.0-beta.1
+### ➕ Added
 - TV show details now show the number of episodes of each season and include a control to keep track of the next episode to watch.
 ### ⚡ Changed
 - The metadata sync job now only refreshes the movies and TV shows that still need it, instead of refreshing the whole catalog every day.
