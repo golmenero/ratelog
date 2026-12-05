@@ -157,6 +157,10 @@ body {
   flex: 1;
 }
 
+.clickable {
+  cursor: pointer;
+}
+
 a {
   color: inherit;
   text-decoration: none;

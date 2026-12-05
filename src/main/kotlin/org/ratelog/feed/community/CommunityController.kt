@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam
 
 data class FeedResponse(
     val username: String,
+    val userId: Long,
     val title: String,
     val tmdbId: Int,
     val mediaType: String,
@@ -57,6 +58,7 @@ class CommunityController(
 
     private fun toResponse(row: FeedItem) = FeedResponse(
         username = row.username.value,
+        userId = row.userId.value,
         title = row.title.value,
         tmdbId = row.tmdbId.value,
         mediaType = row.mediaType.name,

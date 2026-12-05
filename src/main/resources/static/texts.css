@@ -110,5 +110,10 @@ span {
     text-overflow: ellipsis;
     text-decoration: none;
     display: inline;
+
+    &.sm {
+      font-size: 0.95rem;
+      opacity: 0.85;
+    }
   }
 }

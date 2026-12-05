@@ -5,7 +5,12 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 ### ➕ Added
 ### ⚡ Changed
+- Refactor of the feed.
+- Refactor of the profile.
+- Redesigned the review detail modal: the media title is now shown on top with the user, and the review title and text below it.
 ### 🔧 Fixed
+- The review detail modal now shows the media title, the user, the season, the review title and text, and the date; it was opening empty.
+- Links inside a feed post (media title, user) are no longer blocked by the review detail modal trigger.
 
 ## Release v2.5.0-beta.1
 ### ➕ Added

@@ -17,6 +17,7 @@ data class FeedItem(
     val score: Score?,
     val review: Review?,
     val username: Username,
+    val userId: User.Id,
     val createdAtEpochMs: Long,
     val mediaType: MediaType,
     val seasonNumber: SeasonNumber?,
