@@ -22,6 +22,7 @@ data class TvShowEntity(
     @Column("last_season_number") val lastSeasonNumber: Int?,
     @Column("last_season_air_date") val lastSeasonAirDate: String?,
     @Column("next_season_air_date") val nextSeasonAirDate: String?,
+    @Column("needs_update") val needsUpdate: Boolean,
 )
 
 @Table("tv_follows")
@@ -47,21 +48,11 @@ interface TvShowDAO : CrudRepository<TvShowEntity, Long> {
 
     @Query(
         """
-        SELECT * FROM tv
-        WHERE status IS NULL OR status NOT IN ('Ended', 'Canceled')
-        """
-    )
-    fun findActiveTvShows(): List<TvShowEntity>
-
-    @Query(
-        """
         SELECT tv.* FROM tv tv
-        WHERE tv.status IS NULL
-           OR tv.status NOT IN ('Ended', 'Canceled')
-           OR NOT EXISTS (SELECT 1 FROM tv_seasons ts WHERE ts.tv_show_id = tv.id)
+        WHERE tv.needs_update = true
         """
     )
-    fun findTvShowsNeedingSeasonMetadataSync(): List<TvShowEntity>
+    fun findTvShowsToUpdate(): List<TvShowEntity>
 }
 
 @Repository

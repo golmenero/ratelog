@@ -188,7 +188,7 @@ class DetailMovieHandlerTest {
         )
         movieRepository.save(tmdbMovie)
         movieDescriptionRepository.saveAll(listOf(
-            MovieDescription(null,TmdbId(123), Lang.en, Title("EN Title"), Overview("EN Overview"))
+            MovieDescription(null,TmdbId(123), Lang.en, Title("Test Movie"), null)
         ))
 
         whenever(tmdbClient.movieDetails(TmdbId(123))).thenReturn(tmdbMovie.right())
@@ -197,5 +197,99 @@ class DetailMovieHandlerTest {
         handler.handle(query)
 
         verify(tmdbClient, org.mockito.kotlin.never()).movieTranslations(TmdbId(123), Title("a-title"))
+    }
+
+    @Test
+    fun `should update stored movie when it needs update`() {
+        val storedMovie = MovieFactory.aMovie(
+            id = 123,
+            tmdbId = 123,
+            originalTitle = "Stored Movie",
+            releaseDate = LocalDate.parse("2023-01-15"),
+            needsUpdate = true,
+        )
+        movieRepository.save(storedMovie)
+
+        val tmdbMovie = MovieFactory.aMovie(
+            id = null,
+            tmdbId = 123,
+            originalTitle = "Updated Movie",
+            releaseDate = LocalDate.parse("2023-01-15"),
+        )
+        whenever(tmdbClient.movieDetails(TmdbId(123))).thenReturn(tmdbMovie.right())
+
+        val query = GetMovieDetail(User.Id(1), TmdbId(123), Lang.en)
+        handler.handle(query)
+
+        val saved = movieRepository.findByTmdbId(TmdbId(123))
+        assertEquals("Updated Movie", saved?.originalTitle?.value)
+    }
+
+    @Test
+    fun `should not update stored movie when it does not need update`() {
+        val storedMovie = MovieFactory.aMovie(
+            id = 123,
+            tmdbId = 123,
+            originalTitle = "Stored Movie",
+            releaseDate = LocalDate.parse("2023-01-15"),
+            needsUpdate = false,
+        )
+        movieRepository.save(storedMovie)
+
+        val tmdbMovie = MovieFactory.aMovie(
+            id = null,
+            tmdbId = 123,
+            originalTitle = "Updated Movie",
+            releaseDate = LocalDate.parse("2023-01-15"),
+        )
+        whenever(tmdbClient.movieDetails(TmdbId(123))).thenReturn(tmdbMovie.right())
+
+        val query = GetMovieDetail(User.Id(1), TmdbId(123), Lang.en)
+        handler.handle(query)
+
+        val saved = movieRepository.findByTmdbId(TmdbId(123))
+        assertEquals("Stored Movie", saved?.originalTitle?.value)
+    }
+
+    @Test
+    fun `should mark movie as not needing update when it is released`() {
+        val storedMovie = MovieFactory.aMovie(
+            id = 123,
+            tmdbId = 123,
+            originalTitle = "Stored Movie",
+            releaseDate = LocalDate.parse("2023-01-15"),
+            genres = listOf(Genre.ACTION),
+            status = Status.RELEASED,
+            needsUpdate = true,
+        )
+        movieRepository.save(storedMovie)
+
+        whenever(tmdbClient.movieDetails(TmdbId(123))).thenReturn(storedMovie.right())
+
+        val query = GetMovieDetail(User.Id(1), TmdbId(123), Lang.en)
+        handler.handle(query)
+
+        assertFalse(movieRepository.findByTmdbId(TmdbId(123))!!.needsUpdate)
+    }
+
+    @Test
+    fun `should keep movie needing update while it is not released`() {
+        val storedMovie = MovieFactory.aMovie(
+            id = 123,
+            tmdbId = 123,
+            originalTitle = "Stored Movie",
+            releaseDate = LocalDate.parse("2023-01-15"),
+            genres = listOf(Genre.ACTION),
+            status = Status.IN_PRODUCTION,
+            needsUpdate = true,
+        )
+        movieRepository.save(storedMovie)
+
+        whenever(tmdbClient.movieDetails(TmdbId(123))).thenReturn(storedMovie.right())
+
+        val query = GetMovieDetail(User.Id(1), TmdbId(123), Lang.en)
+        handler.handle(query)
+
+        assertTrue(movieRepository.findByTmdbId(TmdbId(123))!!.needsUpdate)
     }
 }

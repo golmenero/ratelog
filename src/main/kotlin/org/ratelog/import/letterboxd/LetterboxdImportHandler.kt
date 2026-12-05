@@ -9,11 +9,13 @@ import org.ratelog.movie.MovieRepository
 import org.ratelog.movie.MovieDescriptionRepository
 import org.ratelog.movie.rating.Rating
 import org.ratelog.movie.rating.RatingRepository
+import org.ratelog.movie.withResolvedUpdateFlag
 import org.ratelog.tmdb.TmdbClient
 import org.ratelog.tvshow.TvShowRepository
 import org.ratelog.tvshow.TvDescriptionRepository
 import org.ratelog.tvshow.rating.TvRating
 import org.ratelog.tvshow.rating.TvRatingRepository
+import org.ratelog.tvshow.withResolvedUpdateFlag
 import org.ratelog.user.User
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -116,7 +118,7 @@ class LetterboxdImportHandler(
 
                 val movieDetails = tmdbClient.movieDetails(tmdbId)
                 if (movieDetails.isRight()) {
-                    val savedMovie = movieRepository.save(movieDetails.getOrNull()!!)
+                    val savedMovie = movieRepository.save(movieDetails.getOrNull()!!.withResolvedUpdateFlag())
 
                     tmdbClient.movieTranslations(savedMovie.tmdbId, savedMovie.originalTitle).fold(
                         { },
@@ -146,7 +148,7 @@ class LetterboxdImportHandler(
 
                 val tvShowDetails = tmdbClient.tvShowDetails(tmdbId)
                 if (tvShowDetails.isRight()) {
-                    val savedTvShow = tvShowRepository.save(tvShowDetails.getOrNull()!!)
+                    val savedTvShow = tvShowRepository.save(tvShowDetails.getOrNull()!!.withResolvedUpdateFlag())
 
                     tmdbClient.tvTranslations(savedTvShow.tmdbId, savedTvShow.originalName).fold(
                         { },

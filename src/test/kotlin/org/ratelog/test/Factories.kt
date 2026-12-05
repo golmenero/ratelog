@@ -59,6 +59,7 @@ object MovieFactory {
         tmdbVoteAverage: Double? = null,
         genres: List<Genre> = emptyList(),
         status: Status? = null,
+        needsUpdate: Boolean = true,
     ) = Movie(
         id = id?.let { Movie.Id(it) },
         tmdbId = TmdbId(tmdbId),
@@ -69,6 +70,7 @@ object MovieFactory {
         tmdbVoteAverage = tmdbVoteAverage,
         genres = genres,
         status = status,
+        needsUpdate = needsUpdate,
     )
 }
 
@@ -88,6 +90,7 @@ object TvShowFactory {
         lastSeasonNumber: Int? = 3,
         lastSeasonAirDate: LocalDate? = LocalDate.now().minusDays(1),
         nextSeasonAirDate: LocalDate? = null,
+        needsUpdate: Boolean = true,
     ) = TvShow(
         id = id?.let { TvShow.Id(it) },
         tmdbId = TmdbId(tmdbId),
@@ -101,6 +104,7 @@ object TvShowFactory {
         lastSeasonNumber = lastSeasonNumber,
         lastSeasonAirDate = lastSeasonAirDate,
         nextSeasonAirDate = nextSeasonAirDate,
+        needsUpdate = needsUpdate,
     )
 }
 

@@ -21,17 +21,22 @@ data class TvShow(
     val lastSeasonNumber: Int?,
     val lastSeasonAirDate: LocalDate?,
     val nextSeasonAirDate: LocalDate?,
+    val needsUpdate: Boolean = true,
 ) {
     data class Id(val value: Long)
+
+    val isFinal: Boolean
+        get() = status == Status.ENDED || status == Status.CANCELED
 }
+
+fun TvShow.withResolvedUpdateFlag(): TvShow = copy(needsUpdate = !isFinal)
 
 interface TvShowRepository {
     fun findById(id: TvShow.Id): TvShow?
     fun findByTmdbId(tmdbId: TmdbId): TvShow?
     fun save(show: TvShow): TvShow
     fun findFollowedTvShows(userId: User.Id): List<TvShow>
-    fun findActiveTvShows(): List<TvShow>
-    fun findTvShowsNeedingSeasonMetadataSync(): List<TvShow>
+    fun findTvShowsToUpdate(): List<TvShow>
     fun isFollowed(userId: User.Id, showId: TvShow.Id): Boolean
     fun toggleFollow(userId: User.Id, showId: TvShow.Id)
 }

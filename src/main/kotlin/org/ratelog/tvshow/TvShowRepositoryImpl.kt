@@ -27,11 +27,8 @@ class TvShowRepositoryImpl(
     override fun findFollowedTvShows(userId: User.Id): List<TvShow> =
         tvShowDAO.findFollowedTvShows(userId.value).map { it.toDomain() }
 
-    override fun findActiveTvShows(): List<TvShow> =
-        tvShowDAO.findActiveTvShows().map { it.toDomain() }
-
-    override fun findTvShowsNeedingSeasonMetadataSync(): List<TvShow> =
-        tvShowDAO.findTvShowsNeedingSeasonMetadataSync().map { it.toDomain() }
+    override fun findTvShowsToUpdate(): List<TvShow> =
+        tvShowDAO.findTvShowsToUpdate().map { it.toDomain() }
 
     override fun isFollowed(userId: User.Id, showId: TvShow.Id): Boolean =
         tvFollowDAO.findByUserIdAndTvShowId(userId.value, showId.value).getOrNull() != null
@@ -63,6 +60,7 @@ class TvShowRepositoryImpl(
             lastSeasonNumber = lastSeasonNumber,
             lastSeasonAirDate = lastSeasonAirDate?.toLocalDate(),
             nextSeasonAirDate = nextSeasonAirDate?.toLocalDate(),
+            needsUpdate = needsUpdate,
         )
     }
 
@@ -80,6 +78,7 @@ class TvShowRepositoryImpl(
             lastSeasonNumber = lastSeasonNumber,
             lastSeasonAirDate = lastSeasonAirDate?.toString(),
             nextSeasonAirDate = nextSeasonAirDate?.toString(),
+            needsUpdate = needsUpdate,
         )
     }
 }

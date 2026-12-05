@@ -18,16 +18,22 @@ data class Movie(
     val tmdbVoteAverage: Double?,
     val genres: List<Genre>,
     val status: Status?,
+    val needsUpdate: Boolean = true,
 ) {
     data class Id(val value: Long)
+
+    val isFinal: Boolean
+        get() = status == Status.RELEASED || status == Status.CANCELED
 }
+
+fun Movie.withResolvedUpdateFlag(): Movie = copy(needsUpdate = !isFinal)
 
 interface MovieRepository {
     fun findById(id: Movie.Id): Movie?
     fun findByTmdbId(tmdbId: TmdbId): Movie?
     fun save(movie: Movie): Movie
     fun findFollowedMovies(userId: User.Id): List<Movie>
-    fun findActiveMovies(): List<Movie>
+    fun findMoviesToUpdate(): List<Movie>
     fun isFollowed(userId: User.Id, movieId: Movie.Id): Boolean
     fun toggleFollow(userId: User.Id, movieId: Movie.Id)
 }

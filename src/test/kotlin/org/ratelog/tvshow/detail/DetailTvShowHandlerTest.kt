@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.ratelog.*
@@ -41,9 +42,9 @@ class DetailTvShowHandlerTest {
 
     @BeforeEach
     fun setUp() {
+        tvSeasonRepository = InMemoryTvSeasonRepository()
         tvShowRepository = InMemoryTvShowRepository()
         tvDescriptionRepository = InMemoryTvDescriptionRepository()
-        tvSeasonRepository = InMemoryTvSeasonRepository()
         episodeProgressRepository = InMemoryEpisodeProgressRepository()
         tvRatingRepository = InMemoryTvRatingRepository()
         customListRepository = InMemoryCustomListRepository()
@@ -351,5 +352,127 @@ class DetailTvShowHandlerTest {
                 assertEquals(4, detail.seasons[1].nextEpisode)
             }
         )
+    }
+
+    @Test
+    fun `should update stored tv show when it needs update`() {
+        val storedShow = TvShowFactory.aTvShow(
+            id = 123,
+            tmdbId = 123,
+            originalName = "Stored Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+            needsUpdate = true,
+        )
+        tvShowRepository.save(storedShow)
+
+        val tmdbShow = TvShowFactory.aTvShow(
+            id = null,
+            tmdbId = 123,
+            originalName = "Updated Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+        )
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
+
+        val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
+        handler.handle(query)
+
+        assertEquals("Updated Show", tvShowRepository.findByTmdbId(TmdbId(123))?.originalName?.value)
+    }
+
+    @Test
+    fun `should not update stored tv show when it does not need update`() {
+        val storedShow = TvShowFactory.aTvShow(
+            id = 123,
+            tmdbId = 123,
+            originalName = "Stored Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+            needsUpdate = false,
+        )
+        tvShowRepository.save(storedShow)
+
+        val tmdbShow = TvShowFactory.aTvShow(
+            id = null,
+            tmdbId = 123,
+            originalName = "Updated Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+        )
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(tmdbShow, emptyList()).right())
+
+        val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
+        handler.handle(query)
+
+        assertEquals("Stored Show", tvShowRepository.findByTmdbId(TmdbId(123))?.originalName?.value)
+    }
+
+    @Test
+    fun `should mark tv show as not needing update when it has ended`() {
+        val storedShow = TvShowFactory.aTvShow(
+            id = 123,
+            tmdbId = 123,
+            originalName = "Stored Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+            genres = listOf(Genre.DRAMA),
+            status = Status.ENDED,
+            needsUpdate = true,
+        )
+        tvShowRepository.save(storedShow)
+
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(storedShow, emptyList()).right())
+
+        val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
+        handler.handle(query)
+
+        assertFalse(tvShowRepository.findByTmdbId(TmdbId(123))!!.needsUpdate)
+    }
+
+    @Test
+    fun `should update season metadata when the show needs update`() {
+        val storedShow = TvShowFactory.aTvShow(
+            id = 123,
+            tmdbId = 123,
+            originalName = "Stored Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+            needsUpdate = true,
+        )
+        tvShowRepository.save(storedShow)
+        tvSeasonRepository.saveAll(listOf(
+            TvSeasonFactory.aSeason(tvShowId = TvShow.Id(123), seasonNumber = 1, episodeCount = 6)
+        ))
+
+        val seasons = listOf(TvSeasonInfo(SeasonNumber(1), EpisodeCount(9)))
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(storedShow, seasons).right())
+
+        val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
+        handler.handle(query)
+
+        val saved = tvSeasonRepository.findByTvShowId(TvShow.Id(123))
+        assertEquals(1, saved.size)
+        assertEquals(9, saved[0].episodeCount.value)
+    }
+
+    @Test
+    fun `should not update season metadata when the show does not need update`() {
+        val storedShow = TvShowFactory.aTvShow(
+            id = 123,
+            tmdbId = 123,
+            originalName = "Stored Show",
+            firstAirDate = LocalDate.parse("2023-01-15"),
+            needsUpdate = false,
+        )
+        tvShowRepository.save(storedShow)
+        tvSeasonRepository.saveAll(listOf(
+            TvSeasonFactory.aSeason(tvShowId = TvShow.Id(123), seasonNumber = 1, episodeCount = 6)
+        ))
+
+        val seasons = listOf(TvSeasonInfo(SeasonNumber(1), EpisodeCount(9)))
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(123))).thenReturn(TvShowDetails(storedShow, seasons).right())
+
+        val query = GetTvShowDetail(User.Id(1), TmdbId(123), Lang.en)
+        handler.handle(query)
+
+        verify(tmdbClient, never()).tvShowDetailsWithSeasons(TmdbId(123))
+        val saved = tvSeasonRepository.findByTvShowId(TvShow.Id(123))
+        assertEquals(1, saved.size)
+        assertEquals(6, saved[0].episodeCount.value)
     }
 }

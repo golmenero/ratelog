@@ -28,8 +28,8 @@ class MovieRepositoryImpl(
     override fun findFollowedMovies(userId: User.Id): List<Movie> =
         movieDAO.findFollowedMovies(userId.value).map { it.toDomain() }
 
-    override fun findActiveMovies(): List<Movie> =
-        movieDAO.findActiveMovies().map { it.toDomain() }
+    override fun findMoviesToUpdate(): List<Movie> =
+        movieDAO.findMoviesToUpdate().map { it.toDomain() }
 
     override fun isFollowed(userId: User.Id, movieId: Movie.Id): Boolean =
         movieFollowDAO.findByUserIdAndMovieId(userId.value, movieId.value).getOrNull() != null
@@ -58,6 +58,7 @@ class MovieRepositoryImpl(
             tmdbVoteAverage = tmdbVoteAverage,
             genres = genres,
             status = status?.let { Status.fromValue(it) },
+            needsUpdate = needsUpdate,
         )
     }
 
@@ -72,6 +73,7 @@ class MovieRepositoryImpl(
             tmdbVoteAverage = tmdbVoteAverage,
             genres = genres.joinToString(",") { it.tmdbId.toString() },
             status = status?.value,
+            needsUpdate = needsUpdate,
         )
     }
 }

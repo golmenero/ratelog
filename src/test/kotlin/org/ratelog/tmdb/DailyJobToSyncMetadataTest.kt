@@ -23,6 +23,7 @@ import org.ratelog.test.TvShowFactory
 import org.ratelog.tvshow.TvDescription
 import org.ratelog.tvshow.TvSeasonInfo
 import org.ratelog.tvshow.TvShow
+import java.time.LocalDate
 
 class DailyJobToSyncMetadataTest {
 
@@ -37,7 +38,7 @@ class DailyJobToSyncMetadataTest {
     @BeforeEach
     fun setUp() {
         tvSeasonRepository = InMemoryTvSeasonRepository()
-        tvShowRepository = InMemoryTvShowRepository(tvSeasonRepository)
+        tvShowRepository = InMemoryTvShowRepository()
         movieRepository = InMemoryMovieRepository()
         tvDescriptionRepository = InMemoryTvDescriptionRepository()
         movieDescriptionRepository = InMemoryMovieDescriptionRepository()
@@ -45,7 +46,7 @@ class DailyJobToSyncMetadataTest {
     }
 
     @Test
-    fun `should sync active tv shows when job runs`() {
+    fun `should sync tv shows that need update when job runs`() {
         val show = TvShowFactory.aTvShow(id = 1, tmdbId = 100, originalName = "Test Show", status = Status.RETURNING_SERIES)
         tvShowRepository.save(show)
 
@@ -61,7 +62,7 @@ class DailyJobToSyncMetadataTest {
     }
 
     @Test
-    fun `should sync active movies when job runs`() {
+    fun `should sync movies that need update when job runs`() {
         val movie = MovieFactory.aMovie(id = 1, tmdbId = 200, originalTitle = "Test Movie", status = Status.POST_PRODUCTION)
         movieRepository.save(movie)
 
@@ -77,43 +78,148 @@ class DailyJobToSyncMetadataTest {
     }
 
     @Test
-    fun `should not update details of released or canceled tv shows`() {
-        val endedShow = TvShowFactory.aTvShow(id = 1, tmdbId = 100, originalName = "Ended Show", status = Status.ENDED)
-        val canceledShow = TvShowFactory.aTvShow(id = 2, tmdbId = 101, originalName = "Canceled Show", status = Status.CANCELED)
-        val activeShow = TvShowFactory.aTvShow(id = 3, tmdbId = 102, originalName = "Active Show", status = Status.RETURNING_SERIES)
-        tvShowRepository.save(endedShow)
-        tvShowRepository.save(canceledShow)
-        tvShowRepository.save(activeShow)
+    fun `should not update tv shows that do not need update`() {
+        val show = TvShowFactory.aTvShow(
+            id = 1,
+            tmdbId = 100,
+            originalName = "Completed Show",
+            status = Status.ENDED,
+            firstAirDate = LocalDate.parse("2020-01-15"),
+            genres = listOf(Genre.DRAMA),
+            needsUpdate = false,
+        )
+        tvShowRepository.save(show)
 
-        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(endedShow.copy(originalName = Title("Updated Ended")), emptyList()).right())
-        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(101))).thenReturn(TvShowDetails(canceledShow.copy(originalName = Title("Updated Canceled")), emptyList()).right())
-        val updatedActiveShow = activeShow.copy(originalName = Title("Updated"))
-        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(102))).thenReturn(TvShowDetails(updatedActiveShow, emptyList()).right())
-        whenever(tmdbClient.tvTranslations(TmdbId(102), Title("Active Show"))).thenReturn(emptyList<TvDescription>().right())
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(show.copy(originalName = Title("Updated")), emptyList()).right())
 
         job.sync()
 
-        assertEquals("Ended Show", tvShowRepository.findById(TvShow.Id(1))?.originalName?.value)
-        assertEquals("Canceled Show", tvShowRepository.findById(TvShow.Id(2))?.originalName?.value)
-        assertEquals("Updated", tvShowRepository.findById(TvShow.Id(3))?.originalName?.value)
+        verify(tmdbClient, never()).tvShowDetailsWithSeasons(TmdbId(100))
+        assertEquals("Completed Show", tvShowRepository.findById(TvShow.Id(1))?.originalName?.value)
     }
 
     @Test
-    fun `should not sync released or canceled movies`() {
-        val releasedMovie = MovieFactory.aMovie(id = 1, tmdbId = 200, originalTitle = "Released", status = Status.RELEASED)
-        val canceledMovie = MovieFactory.aMovie(id = 2, tmdbId = 201, originalTitle = "Canceled", status = Status.CANCELED)
-        val activeMovie = MovieFactory.aMovie(id = 3, tmdbId = 202, originalTitle = "Active", status = Status.RUMORED)
-        movieRepository.save(releasedMovie)
-        movieRepository.save(canceledMovie)
-        movieRepository.save(activeMovie)
-
-        val updatedActiveMovie = activeMovie.copy(originalTitle = Title("Updated"))
-        whenever(tmdbClient.movieDetails(TmdbId(202))).thenReturn(updatedActiveMovie.right())
-        whenever(tmdbClient.movieTranslations(TmdbId(202), Title("Active"))).thenReturn(emptyList<MovieDescription>().right())
+    fun `should not sync movies that do not need update`() {
+        val movie = MovieFactory.aMovie(
+            id = 1,
+            tmdbId = 200,
+            originalTitle = "Released",
+            status = Status.RELEASED,
+            genres = listOf(Genre.ACTION),
+            needsUpdate = false,
+        )
+        movieRepository.save(movie)
 
         job.sync()
 
-        verify(tmdbClient).movieDetails(TmdbId(202))
+        verify(tmdbClient, never()).movieDetails(TmdbId(200))
+        assertEquals("Released", movieRepository.findById(Movie.Id(1))?.originalTitle?.value)
+    }
+
+    @Test
+    fun `should mark movie as not needing update when it is released`() {
+        val movie = MovieFactory.aMovie(
+            id = 1,
+            tmdbId = 200,
+            originalTitle = "Released Movie",
+            status = Status.RELEASED,
+        )
+        movieRepository.save(movie)
+
+        whenever(tmdbClient.movieDetails(TmdbId(200))).thenReturn(movie.right())
+
+        job.sync()
+
+        assertFalse(movieRepository.findById(Movie.Id(1))!!.needsUpdate)
+    }
+
+    @Test
+    fun `should mark movie as not needing update when it is canceled`() {
+        val movie = MovieFactory.aMovie(
+            id = 1,
+            tmdbId = 200,
+            originalTitle = "Canceled Movie",
+            status = Status.CANCELED,
+        )
+        movieRepository.save(movie)
+
+        whenever(tmdbClient.movieDetails(TmdbId(200))).thenReturn(movie.right())
+
+        job.sync()
+
+        assertFalse(movieRepository.findById(Movie.Id(1))!!.needsUpdate)
+    }
+
+    @Test
+    fun `should keep movie needing update while it is not released`() {
+        val movie = MovieFactory.aMovie(
+            id = 1,
+            tmdbId = 200,
+            originalTitle = "In Production Movie",
+            releaseDate = LocalDate.parse("2023-01-15"),
+            genres = listOf(Genre.ACTION),
+            status = Status.IN_PRODUCTION,
+        )
+        movieRepository.save(movie)
+
+        whenever(tmdbClient.movieDetails(TmdbId(200))).thenReturn(movie.right())
+
+        job.sync()
+
+        assertTrue(movieRepository.findById(Movie.Id(1))!!.needsUpdate)
+    }
+
+    @Test
+    fun `should mark tv show as not needing update when it has ended`() {
+        val show = TvShowFactory.aTvShow(
+            id = 1,
+            tmdbId = 100,
+            originalName = "Ended Show",
+            status = Status.ENDED,
+        )
+        tvShowRepository.save(show)
+
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(show, emptyList()).right())
+
+        job.sync()
+
+        assertFalse(tvShowRepository.findById(TvShow.Id(1))!!.needsUpdate)
+    }
+
+    @Test
+    fun `should mark tv show as not needing update when it is canceled`() {
+        val show = TvShowFactory.aTvShow(
+            id = 1,
+            tmdbId = 100,
+            originalName = "Canceled Show",
+            status = Status.CANCELED,
+        )
+        tvShowRepository.save(show)
+
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(show, emptyList()).right())
+
+        job.sync()
+
+        assertFalse(tvShowRepository.findById(TvShow.Id(1))!!.needsUpdate)
+    }
+
+    @Test
+    fun `should keep tv show needing update while it has not ended`() {
+        val show = TvShowFactory.aTvShow(
+            id = 1,
+            tmdbId = 100,
+            originalName = "Running Show",
+            firstAirDate = LocalDate.parse("2020-01-15"),
+            genres = listOf(Genre.DRAMA),
+            status = Status.RETURNING_SERIES,
+        )
+        tvShowRepository.save(show)
+
+        whenever(tmdbClient.tvShowDetailsWithSeasons(TmdbId(100))).thenReturn(TvShowDetails(show, emptyList()).right())
+
+        job.sync()
+
+        assertTrue(tvShowRepository.findById(TvShow.Id(1))!!.needsUpdate)
     }
 
     @Test
@@ -221,7 +327,7 @@ class DailyJobToSyncMetadataTest {
     }
 
     @Test
-    fun `should sync season metadata of an active tv show`() {
+    fun `should sync season metadata of a tv show that needs update`() {
         val show = TvShowFactory.aTvShow(id = 1, tmdbId = 100, originalName = "Test Show", status = Status.RETURNING_SERIES)
         tvShowRepository.save(show)
 
@@ -258,8 +364,14 @@ class DailyJobToSyncMetadataTest {
     }
 
     @Test
-    fun `should not sync season metadata of an ended tv show that already has it`() {
-        val show = TvShowFactory.aTvShow(id = 1, tmdbId = 100, originalName = "Test Show", status = Status.ENDED)
+    fun `should not sync anything for a tv show that does not need update`() {
+        val show = TvShowFactory.aTvShow(
+            id = 1,
+            tmdbId = 100,
+            originalName = "Test Show",
+            status = Status.ENDED,
+            needsUpdate = false,
+        )
         tvShowRepository.save(show)
         tvSeasonRepository.saveAll(listOf(TvSeasonFactory.aSeason(tvShowId = TvShow.Id(1), seasonNumber = 1, episodeCount = 6)))
 
@@ -272,7 +384,7 @@ class DailyJobToSyncMetadataTest {
     }
 
     @Test
-    fun `should update episode count of an active tv show that already has season metadata`() {
+    fun `should update episode count of a tv show that needs update and already has season metadata`() {
         val show = TvShowFactory.aTvShow(id = 1, tmdbId = 100, originalName = "Test Show", status = Status.RETURNING_SERIES)
         tvShowRepository.save(show)
         tvSeasonRepository.saveAll(listOf(TvSeasonFactory.aSeason(tvShowId = TvShow.Id(1), seasonNumber = 1, episodeCount = 6)))

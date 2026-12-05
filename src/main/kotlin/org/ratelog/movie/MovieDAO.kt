@@ -19,6 +19,7 @@ data class MovieEntity(
     @Column("tmdb_vote_average") val tmdbVoteAverage: Double?,
     val genres: String?,
     val status: String?,
+    @Column("needs_update") val needsUpdate: Boolean,
 )
 
 @Table("movie_follows")
@@ -45,10 +46,10 @@ interface MovieDAO : CrudRepository<MovieEntity, Long> {
     @Query(
         """
         SELECT * FROM movies
-        WHERE status IS NULL OR status NOT IN ('Released', 'Canceled')
+        WHERE needs_update = true
         """
     )
-    fun findActiveMovies(): List<MovieEntity>
+    fun findMoviesToUpdate(): List<MovieEntity>
 }
 
 @Repository
