@@ -21,7 +21,17 @@ class MovieDescriptionRepositoryImpl(
         movieDescriptionDAO.existsAnyByTmdbId(tmdbId.value)
 
     override fun saveAll(descriptions: List<MovieDescription>) {
-        val entities = descriptions.map { it.toEntity() }
+        if (descriptions.isEmpty()) return
+
+        val existing = movieDescriptionDAO.findAllByTmdbId(descriptions.first().tmdbId.value)
+            .associateBy { it.lang }
+
+        val entities = descriptions.map { description ->
+            description.copy(
+                id = existing[description.lang.name]?.id?.let(MovieDescription::Id)
+            ).toEntity()
+        }
+
         movieDescriptionDAO.saveAll(entities)
     }
 

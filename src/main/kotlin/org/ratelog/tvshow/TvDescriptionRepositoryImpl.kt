@@ -21,7 +21,17 @@ class TvDescriptionRepositoryImpl(
         tvDescriptionDAO.existsAnyByTmdbId(tmdbId.value)
 
     override fun saveAll(descriptions: List<TvDescription>) {
-        val entities = descriptions.map { it.toEntity() }
+        if (descriptions.isEmpty()) return
+
+        val existing = tvDescriptionDAO.findAllByTmdbId(descriptions.first().tmdbId.value)
+            .associateBy { it.lang }
+
+        val entities = descriptions.map { description ->
+            description.copy(
+                id = existing[description.lang.name]?.id?.let(TvDescription::Id)
+            ).toEntity()
+        }
+
         tvDescriptionDAO.saveAll(entities)
     }
 

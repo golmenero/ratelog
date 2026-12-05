@@ -65,4 +65,31 @@ class MovieDescriptionRepositoryTest {
 
         assertTrue(exists)
     }
+
+    @Test
+    fun `should replace the description when the same tmdbId and lang already exists`() {
+        repository.saveAll(listOf(MovieDescription(null,TmdbId(1), Lang.en, Title("First"), Overview("First Overview"))))
+
+        repository.saveAll(listOf(MovieDescription(null,TmdbId(1), Lang.en, Title("Second"), Overview("Second Overview"))))
+
+        val result = repository.findAllByTmdbId(TmdbId(1))
+        assertEquals(1, result.size)
+        assertEquals("Second", result[0].title.value)
+        assertEquals("Second Overview", result[0].overview?.value)
+    }
+
+    @Test
+    fun `should keep one description per language`() {
+        repository.saveAll(listOf(
+            MovieDescription(null,TmdbId(1), Lang.en, Title("EN Title"), null),
+            MovieDescription(null,TmdbId(1), Lang.es, Title("ES Title"), null),
+        ))
+
+        repository.saveAll(listOf(
+            MovieDescription(null,TmdbId(1), Lang.en, Title("EN Title 2"), null),
+            MovieDescription(null,TmdbId(1), Lang.es, Title("ES Title 2"), null),
+        ))
+
+        assertEquals(2, repository.findAllByTmdbId(TmdbId(1)).size)
+    }
 }

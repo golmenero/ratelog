@@ -20,8 +20,11 @@ class InMemoryTvDescriptionRepository : TvDescriptionRepository {
         store.values.any { it.tmdbId == tmdbId }
 
     override fun saveAll(descriptions: List<TvDescription>) {
-        descriptions.forEach {
-            val desc = if (it.id == null) it.copy(id = idGenerator.getAndIncrement().let(TvDescription::Id)) else it
+        descriptions.forEach { description ->
+            val existingId = store.values
+                .find { it.tmdbId == description.tmdbId && it.lang == description.lang }
+                ?.id
+            val desc = description.copy(id = existingId ?: TvDescription.Id(idGenerator.getAndIncrement()))
             store[desc.id!!.value] = desc
         }
     }
