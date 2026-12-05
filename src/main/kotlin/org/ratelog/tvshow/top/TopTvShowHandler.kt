@@ -2,6 +2,7 @@ package org.ratelog.tvshow.top
 
 import org.ratelog.Lang
 import org.ratelog.Rank
+import org.ratelog.ReleaseYear
 import org.ratelog.tvshow.TvDescriptionRepository
 import org.ratelog.tvshow.TvShow
 import org.ratelog.tvshow.TvShowRepository
@@ -17,6 +18,7 @@ data class TopTvShow(
     val ratingCategory: String?,
     val limit: Int = 10,
     val name: String?,
+    val releaseYear: ReleaseYear? = null,
     val lang: Lang,
 )
 
@@ -35,7 +37,7 @@ class TopTvShowHandler(
 ) {
     @Transactional
     fun handle(query: TopTvShow): List<TopTvShowItem> =
-        tvRatingRepository.findRankedByUserIdWithFilters(query.userId, query.genreId, query.limit, query.name, query.ratingCategory)
+        tvRatingRepository.findRankedByUserIdWithFilters(query.userId, query.genreId, query.limit, query.name, query.ratingCategory, query.releaseYear)
             .mapNotNull { toItem(it, query.lang) }
 
     private fun toItem(item: Pair<Rank, TvRating>, lang: Lang) =

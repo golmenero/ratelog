@@ -1,5 +1,6 @@
 package org.ratelog.tvshow.top
 
+import org.ratelog.ReleaseYear
 import org.ratelog.annotations.CurrentUser
 import org.ratelog.tvshow.premieres.TvShowPremieresHandler
 import org.ratelog.tvshow.premieres.TvShowPremieresQuery
@@ -32,14 +33,18 @@ class TopTvShowController(
         @RequestParam("ratingCategory", required = false) ratingCategory: String?,
         @RequestParam("limit", required = false, defaultValue = "10") limit: Int,
         @RequestParam("name", required = false) name: String?,
+        @RequestParam("year", required = false) year: String?,
         model: Model
     ): String {
+        val releaseYear = year?.let { ReleaseYear.parse(it).getOrNull() }
+
         val tops = TopTvShow(
             userId = user.id!!,
             genreId = genreId,
             ratingCategory = ratingCategory,
             limit = limit,
             name = name,
+            releaseYear = releaseYear,
             lang = user.metadataLang,
         ).let(handler::handle)
 
@@ -48,6 +53,7 @@ class TopTvShowController(
         model.addAttribute("selectedRatingCategory", ratingCategory)
         model.addAttribute("selectedLimit", limit)
         model.addAttribute("selectedName", name)
+        model.addAttribute("selectedYear", releaseYear?.value)
 
         TvShowPremieresQuery(user.id, user.metadataLang).let(tvShowPremieresHandler::handle)
             .fold(

@@ -1,14 +1,18 @@
 package org.ratelog.test
 
 import org.ratelog.Rank
+import org.ratelog.ReleaseYear
 import org.ratelog.movie.Movie
+import org.ratelog.movie.MovieRepository
 import org.ratelog.movie.rating.Rating
 import org.ratelog.movie.rating.RatingRepository
 import org.ratelog.user.User
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-class InMemoryRatingRepository : RatingRepository {
+class InMemoryRatingRepository(
+    private val movieRepository: MovieRepository? = null,
+) : RatingRepository {
     private val store = ConcurrentHashMap<Rating.Id, Rating>()
     private val idGenerator = AtomicLong(1)
 
@@ -20,10 +24,12 @@ class InMemoryRatingRepository : RatingRepository {
         genreId: String?,
         limit: Int,
         name: String?,
-        ratingCategory: String?
+        ratingCategory: String?,
+        releaseYear: ReleaseYear?
     ): List<Pair<Rank, Rating>> =
         store.values
             .filter { it.userId == userId }
+            .filter { matchesReleaseYear(it.movieId, releaseYear) }
             .sortedByDescending {
                 when (ratingCategory) {
                     "directing" -> it.directing.value
@@ -36,6 +42,9 @@ class InMemoryRatingRepository : RatingRepository {
             }
             .take(limit)
             .mapIndexed { index, rating -> Pair(Rank(index + 1), rating) }
+
+    private fun matchesReleaseYear(movieId: Movie.Id, releaseYear: ReleaseYear?): Boolean =
+        releaseYear == null || movieRepository?.findById(movieId)?.releaseYear == releaseYear.value
 
     override fun save(rating: Rating) {
         val ratingToSave = if (rating.id == null) {

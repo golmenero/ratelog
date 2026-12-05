@@ -51,6 +51,7 @@
                     <option value="screenplay" th:selected="${selectedRatingCategory == 'screenplay'}" th:text="#{tvshows.rating.category.screenplay}">Screenplay</option>
                 </select>
                 <input id="name" name="name" type="text" th:value="${selectedName}" th:placeholder="#{tvshows.search.placeholder}" th:aria-label="#{tvshows.search.placeholder}">
+                <input id="year" name="year" type="number" min="1870" max="2100" step="1" th:value="${selectedYear}" th:placeholder="#{tvshows.year}" th:aria-label="#{tvshows.year}">
                 <select id="limit" name="limit" th:aria-label="#{tvshows.refresh.ranking}" style="width: auto; min-width: 0;">
                     <option value="5" th:selected="${selectedLimit == 5}">5</option>
                     <option value="10" th:selected="${selectedLimit == null || selectedLimit == 10}">10</option>

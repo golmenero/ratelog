@@ -66,6 +66,7 @@ interface RatingDAO : CrudRepository<RatingEntity, Long> {
         INNER JOIN movies m ON ranked.movie_id = m.id
         WHERE (:genreId IS NULL OR m.genres LIKE CONCAT('%', :genreId, '%'))
           AND (:name IS NULL OR LOWER(m.original_title) LIKE LOWER(CONCAT('%', :name, '%')))
+          AND (:releaseYear IS NULL OR m.release_year = :releaseYear)
         ORDER BY CASE :ratingCategory
             WHEN 'directing' THEN ranked.directing
             WHEN 'cinematography' THEN ranked.cinematography
@@ -77,5 +78,5 @@ interface RatingDAO : CrudRepository<RatingEntity, Long> {
         LIMIT :limit
         """
     )
-    fun findRankedRows(userId: Long, genreId: String?, name: String?, limit: Int, ratingCategory: String?): List<RatedMovieRow>
+    fun findRankedRows(userId: Long, genreId: String?, name: String?, limit: Int, ratingCategory: String?, releaseYear: Int?): List<RatedMovieRow>
 }

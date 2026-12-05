@@ -1,14 +1,18 @@
 package org.ratelog.test
 
 import org.ratelog.Rank
+import org.ratelog.ReleaseYear
 import org.ratelog.tvshow.TvShow
+import org.ratelog.tvshow.TvShowRepository
 import org.ratelog.tvshow.rating.TvRating
 import org.ratelog.tvshow.rating.TvRatingRepository
 import org.ratelog.user.User
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-class InMemoryTvRatingRepository: TvRatingRepository {
+class InMemoryTvRatingRepository(
+    private val tvShowRepository: TvShowRepository? = null,
+) : TvRatingRepository {
     private val store = ConcurrentHashMap<TvRating.Id, TvRating>()
     private val idGenerator = AtomicLong(1)
 
@@ -20,10 +24,12 @@ class InMemoryTvRatingRepository: TvRatingRepository {
         genreId: String?,
         limit: Int,
         name: String?,
-        ratingCategory: String?
+        ratingCategory: String?,
+        releaseYear: ReleaseYear?
     ): List<Pair<Rank, TvRating>> =
         store.values
             .filter { it.userId == userId }
+            .filter { matchesReleaseYear(it.tvShowId, releaseYear) }
             .sortedByDescending {
                 when (ratingCategory) {
                     "directing" -> it.seasonRatings.map { sr -> sr.directing.value }.average()
@@ -36,6 +42,9 @@ class InMemoryTvRatingRepository: TvRatingRepository {
             }
             .take(limit)
             .mapIndexed { index, rating -> Pair(Rank(index + 1), rating) }
+
+    private fun matchesReleaseYear(tvShowId: TvShow.Id, releaseYear: ReleaseYear?): Boolean =
+        releaseYear == null || tvShowRepository?.findById(tvShowId)?.firstAirYear == releaseYear.value
 
     override fun save(rating: TvRating) {
         val ratingToSave = if (rating.id == null) {

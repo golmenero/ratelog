@@ -23,15 +23,15 @@ class TopMovieHandlerTest {
 
     @BeforeEach
     fun setUp() {
-        ratingRepository = InMemoryRatingRepository()
         movieRepository = InMemoryMovieRepository()
+        ratingRepository = InMemoryRatingRepository(movieRepository)
         movieDescriptionRepository = InMemoryMovieDescriptionRepository()
         handler = TopMovieHandler(ratingRepository, movieRepository, movieDescriptionRepository)
     }
 
     @Test
     fun `should return empty list when user has no ratings`() {
-        val query = TopMovie(User.Id(1), null, null, 10, null, Lang.en)
+        val query = TopMovie(User.Id(1), null, null, 10, null, null, Lang.en)
 
         val result = handler.handle(query)
 
@@ -54,7 +54,7 @@ class TopMovieHandlerTest {
         ratingRepository.save(rating1)
         ratingRepository.save(rating2)
 
-        val query = TopMovie(User.Id(1), null, null, 10, null, Lang.en)
+        val query = TopMovie(User.Id(1), null, null, 10, null, null, Lang.en)
         val result = handler.handle(query)
 
         assertEquals(2, result.size)
@@ -75,9 +75,50 @@ class TopMovieHandlerTest {
         val rating = RatingFactory.aRating(id = 1, movieId = Movie.Id(1), userId = User.Id(1), directing = 5.0, cinematography = 5.0, acting = 5.0, soundtrack = 5.0, screenplay = 5.0, createdAt = Instant.now(), reviewTitle = null, reviewText = null)
         ratingRepository.save(rating)
 
-        val query = TopMovie(User.Id(1), null, null, 0, null, Lang.en)
+        val query = TopMovie(User.Id(1), null, null, 0, null, null, Lang.en)
         val result = handler.handle(query)
 
         assertEquals(0, result.size)
+    }
+
+    @Test
+    fun `should only return movies released on the given year when release year is provided`() {
+        val movie1994 = MovieFactory.aMovie(id = 1, tmdbId = 123, originalTitle = "Movie A", releaseYear = 1994)
+        val movie1999 = MovieFactory.aMovie(id = 2, tmdbId = 456, originalTitle = "Movie B", releaseYear = 1999)
+        movieRepository.save(movie1994)
+        movieRepository.save(movie1999)
+        movieDescriptionRepository.saveAll(listOf(
+            MovieDescription(null,TmdbId(123), Lang.en, Title("Movie A"), null),
+            MovieDescription(null,TmdbId(456), Lang.en, Title("Movie B"), null),
+        ))
+
+        ratingRepository.save(RatingFactory.aRating(id = 1, movieId = Movie.Id(1), userId = User.Id(1), directing = 9.0, cinematography = 9.0, acting = 9.0, soundtrack = 9.0, screenplay = 9.0, createdAt = Instant.now(), reviewTitle = null, reviewText = null))
+        ratingRepository.save(RatingFactory.aRating(id = 2, movieId = Movie.Id(2), userId = User.Id(1), directing = 5.0, cinematography = 5.0, acting = 5.0, soundtrack = 5.0, screenplay = 5.0, createdAt = Instant.now(), reviewTitle = null, reviewText = null))
+
+        val query = TopMovie(User.Id(1), null, null, 10, null, ReleaseYear(1999), Lang.en)
+        val result = handler.handle(query)
+
+        assertEquals(1, result.size)
+        assertEquals("Movie B", result[0].title)
+    }
+
+    @Test
+    fun `should return every movie when release year is not provided`() {
+        val movie1994 = MovieFactory.aMovie(id = 1, tmdbId = 123, originalTitle = "Movie A", releaseYear = 1994)
+        val movie1999 = MovieFactory.aMovie(id = 2, tmdbId = 456, originalTitle = "Movie B", releaseYear = 1999)
+        movieRepository.save(movie1994)
+        movieRepository.save(movie1999)
+        movieDescriptionRepository.saveAll(listOf(
+            MovieDescription(null,TmdbId(123), Lang.en, Title("Movie A"), null),
+            MovieDescription(null,TmdbId(456), Lang.en, Title("Movie B"), null),
+        ))
+
+        ratingRepository.save(RatingFactory.aRating(id = 1, movieId = Movie.Id(1), userId = User.Id(1), directing = 9.0, cinematography = 9.0, acting = 9.0, soundtrack = 9.0, screenplay = 9.0, createdAt = Instant.now(), reviewTitle = null, reviewText = null))
+        ratingRepository.save(RatingFactory.aRating(id = 2, movieId = Movie.Id(2), userId = User.Id(1), directing = 5.0, cinematography = 5.0, acting = 5.0, soundtrack = 5.0, screenplay = 5.0, createdAt = Instant.now(), reviewTitle = null, reviewText = null))
+
+        val query = TopMovie(User.Id(1), null, null, 10, null, null, Lang.en)
+        val result = handler.handle(query)
+
+        assertEquals(2, result.size)
     }
 }
