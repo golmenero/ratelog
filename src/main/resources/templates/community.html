@@ -28,16 +28,12 @@
                             <div class="flex-1">
                                 <div class="flex separate centered">
                                     <div class="feed-media">
-                                        <a th:href="${item.mediaType == 'movie'} ? @{'/movie/' + ${item.tmdbId}} : @{'/tv/' + ${item.tmdbId}}">
-                                            <h4 th:text="${item.title}">Title</h4>
-                                        </a>
+                                        <h4 th:text="${item.title}">Title</h4>
                                         <span class="season" th:if="${item.seasonNumber != null}" th:text="#{tvshows.season.prefix} + ${item.seasonNumber}">S1</span>
                                     </div>
                                     <span class="date" th:text="${item.ratedAt}">date</span>
                                 </div>
-                                <a class="link" th:href="@{'/profile/' + ${item.userId}}">
-                                    <span class="username sm" th:text="#{feed.by} + ' ' + ${item.username}"></span>
-                                </a>
+                                <span class="username sm" th:text="#{feed.by} + ' ' + ${item.username}"></span>
                             </div>
                         </div>
                         <div class="rating-detail-footer" th:if="${item.reviewText != null}">
