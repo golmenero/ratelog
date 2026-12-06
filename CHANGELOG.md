@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 ### ⚡ Changed
 ### 🔧 Fixed
 
-## Release v2.5.0-beta.1
+## Release v2.5.0
 ### ➕ Added
 - TV show details now show the number of episodes of each season and include a control to keep track of the next episode to watch.
 ### ⚡ Changed
