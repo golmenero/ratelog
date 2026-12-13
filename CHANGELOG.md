@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 ### ➕ Added
+### ⚡ Changed
+### 🔧 Fixed
+
+## Release v2.6.0
+### ➕ Added
 - The tops (movies and TV shows) can now be filtered by release year.
 ### ⚡ Changed
 - Refactor of the feed.
