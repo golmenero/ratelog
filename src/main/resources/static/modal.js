@@ -21,7 +21,9 @@
 
   document.addEventListener('click', function (e) {
     const openTrigger = e.target.closest('[data-open-modal]');
-    if (openTrigger) {
+    if (openTrigger && openTrigger.dataset.openModal) {
+      const interactive = e.target.closest('a, button, input, select, textarea');
+      if (interactive && interactive !== openTrigger) return;
       e.preventDefault();
       const modal = findModal(openTrigger.dataset.openModal);
       if (modal) openModal(modal, openTrigger);

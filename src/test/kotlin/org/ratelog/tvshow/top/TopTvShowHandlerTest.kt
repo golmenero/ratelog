@@ -23,15 +23,15 @@ class TopTvShowHandlerTest {
 
     @BeforeEach
     fun setUp() {
-        tvRatingRepository = InMemoryTvRatingRepository()
         tvShowRepository = InMemoryTvShowRepository()
+        tvRatingRepository = InMemoryTvRatingRepository(tvShowRepository)
         tvDescriptionRepository = InMemoryTvDescriptionRepository()
         handler = TopTvShowHandler(tvRatingRepository, tvShowRepository, tvDescriptionRepository)
     }
 
     @Test
     fun `should return empty list when user has no ratings`() {
-        val query = TopTvShow(User.Id(1), null, null, 10, null, Lang.en)
+        val query = TopTvShow(User.Id(1), null, null, 10, null, null, Lang.en)
 
         val result = handler.handle(query)
 
@@ -54,7 +54,7 @@ class TopTvShowHandlerTest {
         tvRatingRepository.save(rating1)
         tvRatingRepository.save(rating2)
 
-        val query = TopTvShow(User.Id(1), null, null, 10, null, Lang.en)
+        val query = TopTvShow(User.Id(1), null, null, 10, null, null, Lang.en)
         val result = handler.handle(query)
 
         assertEquals(2, result.size)
@@ -73,9 +73,50 @@ class TopTvShowHandlerTest {
         val rating = TvRatingFactory.aTvRating(id = 1, tvShowId = TvShow.Id(1), userId = User.Id(1), createdAt = Instant.now())
         tvRatingRepository.save(rating)
 
-        val query = TopTvShow(User.Id(1), null, null, 0, null, Lang.en)
+        val query = TopTvShow(User.Id(1), null, null, 0, null, null, Lang.en)
         val result = handler.handle(query)
 
         assertEquals(0, result.size)
+    }
+
+    @Test
+    fun `should only return tv shows first aired on the given year when release year is provided`() {
+        val show1994 = TvShowFactory.aTvShow(id = 1, tmdbId = 123, originalName = "Show A", firstAirYear = 1994)
+        val show1999 = TvShowFactory.aTvShow(id = 2, tmdbId = 456, originalName = "Show B", firstAirYear = 1999)
+        tvShowRepository.save(show1994)
+        tvShowRepository.save(show1999)
+        tvDescriptionRepository.saveAll(listOf(
+            TvDescription(null,TmdbId(123), Lang.en, Title("Show A"), null),
+            TvDescription(null,TmdbId(456), Lang.en, Title("Show B"), null),
+        ))
+
+        tvRatingRepository.save(TvRatingFactory.aTvRating(id = 1, tvShowId = TvShow.Id(1), userId = User.Id(1), createdAt = Instant.now()))
+        tvRatingRepository.save(TvRatingFactory.aTvRating(id = 2, tvShowId = TvShow.Id(2), userId = User.Id(1), createdAt = Instant.now()))
+
+        val query = TopTvShow(User.Id(1), null, null, 10, null, ReleaseYear(1994), Lang.en)
+        val result = handler.handle(query)
+
+        assertEquals(1, result.size)
+        assertEquals("Show A", result[0].title)
+    }
+
+    @Test
+    fun `should return every tv show when release year is not provided`() {
+        val show1994 = TvShowFactory.aTvShow(id = 1, tmdbId = 123, originalName = "Show A", firstAirYear = 1994)
+        val show1999 = TvShowFactory.aTvShow(id = 2, tmdbId = 456, originalName = "Show B", firstAirYear = 1999)
+        tvShowRepository.save(show1994)
+        tvShowRepository.save(show1999)
+        tvDescriptionRepository.saveAll(listOf(
+            TvDescription(null,TmdbId(123), Lang.en, Title("Show A"), null),
+            TvDescription(null,TmdbId(456), Lang.en, Title("Show B"), null),
+        ))
+
+        tvRatingRepository.save(TvRatingFactory.aTvRating(id = 1, tvShowId = TvShow.Id(1), userId = User.Id(1), createdAt = Instant.now()))
+        tvRatingRepository.save(TvRatingFactory.aTvRating(id = 2, tvShowId = TvShow.Id(2), userId = User.Id(1), createdAt = Instant.now()))
+
+        val query = TopTvShow(User.Id(1), null, null, 10, null, null, Lang.en)
+        val result = handler.handle(query)
+
+        assertEquals(2, result.size)
     }
 }

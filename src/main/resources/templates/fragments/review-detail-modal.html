@@ -1,11 +1,24 @@
 <div th:fragment="reviewDetailModal" id="reviewDetailModal" class="modal large" data-modal="reviewDetailModal">
     <div>
         <div class="flex separate top">
-            <h2 id="reviewDetailTitle"></h2>
+            <div class="feed-media">
+                <a id="reviewDetailMedia" class="link" href="#">
+                    <h2 id="reviewDetailMediaTitle"></h2>
+                </a>
+                <span class="season" id="reviewDetailSeason" hidden><span th:text="#{tvshows.season.prefix}">Season </span><span id="reviewDetailSeasonNumber"></span></span>
+            </div>
             <button type="button" data-close-modal th:aria-label="#{modal.close}">
                 <i data-lucide="x"></i>
             </button>
         </div>
+        <div class="flex separate">
+            <a id="reviewDetailUser" class="link" href="#">
+                <span class="username sm"><span th:text="#{feed.by}">by</span> <span id="reviewDetailUserName"></span></span>
+            </a>
+            <span class="date" id="reviewDetailDate"></span>
+        </div>
+        <div class="separator"></div>
+        <h4 id="reviewDetailTitle"></h4>
         <p id="reviewDetailText" class="t-long"></p>
     </div>
 
@@ -16,12 +29,28 @@
 
             const titleEl = document.getElementById('reviewDetailTitle');
             const textEl = document.getElementById('reviewDetailText');
+            const userEl = document.getElementById('reviewDetailUser');
+            const userNameEl = document.getElementById('reviewDetailUserName');
+            const mediaEl = document.getElementById('reviewDetailMedia');
+            const mediaTitleEl = document.getElementById('reviewDetailMediaTitle');
+            const seasonEl = document.getElementById('reviewDetailSeason');
+            const seasonNumberEl = document.getElementById('reviewDetailSeasonNumber');
+            const dateEl = document.getElementById('reviewDetailDate');
 
             modal.addEventListener('modal:open', function (e) {
-                const trigger = e.detail.trigger;
-                if (!trigger) return;
-                if (titleEl) titleEl.textContent = trigger.dataset.reviewTitle || '';
-                if (textEl) textEl.textContent = trigger.dataset.reviewText || '';
+                const data = e.detail.trigger?.dataset;
+                if (!data) return;
+                if (titleEl) titleEl.textContent = data.reviewTitle || '';
+                if (textEl) textEl.textContent = data.reviewText || '';
+                if (userEl) userEl.href = data.userHref || '#';
+                if (userNameEl) userNameEl.textContent = data.userName || '';
+                if (mediaEl) mediaEl.href = data.mediaHref || '#';
+                if (mediaTitleEl) mediaTitleEl.textContent = data.mediaTitle || '';
+                if (dateEl) dateEl.textContent = data.date || '';
+                if (seasonEl) {
+                    seasonEl.hidden = !data.season;
+                    if (seasonNumberEl) seasonNumberEl.textContent = data.season || '';
+                }
             });
         })();
     </script>

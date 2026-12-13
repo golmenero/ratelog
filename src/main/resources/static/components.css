@@ -198,6 +198,53 @@
   }
 }
 
+.feed-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid hsl(var(--_brand-clay));
+  background: transparent;
+  color: white;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  &.lg {
+    width: 80px;
+    height: 80px;
+    border-width: 2px;
+
+    svg {
+      width: 38px;
+      height: 38px;
+    }
+  }
+}
+
+.feed-media {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  > a {
+    min-width: 0;
+  }
+
+  h2,
+  h4 {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
 .modal {
   position: fixed;
   inset: 0;

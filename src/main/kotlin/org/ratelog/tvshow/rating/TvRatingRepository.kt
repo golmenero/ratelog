@@ -1,5 +1,6 @@
 package org.ratelog.tvshow.rating
 
+import org.ratelog.ReleaseYear
 import org.ratelog.Review
 import org.ratelog.Rank
 import org.ratelog.Score
@@ -103,7 +104,7 @@ data class SeasonRating(
 @Repository
 interface TvRatingRepository {
     fun findByTvShowIdAndUserId(tvShowId: TvShow.Id, userId: User.Id): TvRating?
-    fun findRankedByUserIdWithFilters(userId: User.Id, genreId: String?, limit: Int, name: String?, ratingCategory: String?): List<Pair<Rank, TvRating>>
+    fun findRankedByUserIdWithFilters(userId: User.Id, genreId: String?, limit: Int, name: String?, ratingCategory: String?, releaseYear: ReleaseYear?): List<Pair<Rank, TvRating>>
 
     fun save(rating: TvRating)
     fun deleteById(tvRatingId: TvRating.Id)

@@ -2,6 +2,7 @@ package org.ratelog.movie.top
 
 import org.ratelog.Lang
 import org.ratelog.Rank
+import org.ratelog.ReleaseYear
 import org.ratelog.movie.Movie
 import org.ratelog.movie.MovieDescriptionRepository
 import org.ratelog.movie.MovieRepository
@@ -17,6 +18,7 @@ data class TopMovie(
     val ratingCategory: String?,
     val limit: Int = 10,
     val name: String?,
+    val releaseYear: ReleaseYear? = null,
     val lang: Lang,
 )
 
@@ -35,7 +37,7 @@ class TopMovieHandler(
 ) {
     @Transactional
     fun handle(query: TopMovie): List<TopMovieItem> =
-        ratingRepository.findRankedByUserIdWithFilters(query.userId, query.genreId, query.limit, query.name, query.ratingCategory)
+        ratingRepository.findRankedByUserIdWithFilters(query.userId, query.genreId, query.limit, query.name, query.ratingCategory, query.releaseYear)
             .mapNotNull { toItem(it, query.lang) }
 
     private fun toItem(item: Pair<Rank, Rating>, lang: Lang) =

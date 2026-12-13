@@ -11,6 +11,7 @@ data class FeedItemEntity(
     val reviewTitle: String?,
     val reviewText: String?,
     val username: String,
+    val userId: Long,
     val date: Long,
     val mediaType: String,
     val seasonNumber: Int?,
@@ -30,6 +31,7 @@ interface FeedDAO : Repository<FeedMarker, Long> {
             mr.review_title AS review_title,
             mr.review_text AS review_text,
             u.username AS username,
+            u.id AS user_id,
             mr.created_at_epoch_ms AS date,
             'movie' AS media_type,
             NULL AS season_number
@@ -48,6 +50,7 @@ interface FeedDAO : Repository<FeedMarker, Long> {
             sr.review_title AS review_title,
             sr.review_text AS review_text,
             u.username AS username,
+            u.id AS user_id,
             sr.created_at_epoch_ms AS date,
             'tvshow' AS media_type,
             sr.season_number AS season_number

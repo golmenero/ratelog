@@ -1,6 +1,7 @@
 package org.ratelog.movie.rating
 
 import org.ratelog.Rank
+import org.ratelog.ReleaseYear
 import org.ratelog.Review
 import org.ratelog.ReviewText
 import org.ratelog.ReviewTitle
@@ -26,9 +27,9 @@ class RatingRepositoryImpl(
     }
 
     override fun findRankedByUserIdWithFilters(
-        userId: User.Id, genreId: String?, limit: Int, name: String?, ratingCategory: String?
+        userId: User.Id, genreId: String?, limit: Int, name: String?, ratingCategory: String?, releaseYear: ReleaseYear?
     ): List<Pair<Rank, Rating>> =
-        ratingDAO.findRankedRows(userId.value, genreId, name, limit, ratingCategory)
+        ratingDAO.findRankedRows(userId.value, genreId, name, limit, ratingCategory, releaseYear?.value)
             .map { Rank(it.rank.toInt()) to it.toDomain() }
 
     private fun RatingEntity.toDomain(): Rating {

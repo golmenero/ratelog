@@ -51,6 +51,7 @@ class ProfileHandlerTest {
         score = Score(5.0),
         review = null,
         username = Username("testuser"),
+        userId = User.Id(1),
         createdAtEpochMs = createdAtEpochMs,
         mediaType = MediaType.movie,
         seasonNumber = null,

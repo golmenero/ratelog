@@ -28,6 +28,7 @@ class FeedRepositoryImpl(
         title = Title(title),
         score = score?.let(::Score),
         username = username.let(::Username),
+        userId = User.Id(userId),
         review = toReview(reviewTitle, reviewText),
         createdAtEpochMs = date,
         mediaType = MediaType.valueOf(mediaType),

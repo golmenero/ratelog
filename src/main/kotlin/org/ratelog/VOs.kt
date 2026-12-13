@@ -126,6 +126,23 @@ data class SeasonNumber(val value: Int) {
     }
 }
 
+data class ReleaseYear(val value: Int) {
+    init {
+        require(value in MIN_YEAR..MAX_YEAR) { "ReleaseYear must be between $MIN_YEAR and $MAX_YEAR" }
+    }
+
+    companion object {
+        const val MIN_YEAR = 1870
+        const val MAX_YEAR = 2100
+
+        fun parse(value: String): Either<ParseError, ReleaseYear> = either {
+            val year = value.trim().toIntOrNull() ?: raise(ParseError.InvalidReleaseYear)
+            if (year !in MIN_YEAR..MAX_YEAR) raise(ParseError.InvalidReleaseYear)
+            ReleaseYear(year)
+        }
+    }
+}
+
 data class EpisodeCount(val value: Int) {
     init {
         require(value >= 0) { "EpisodeCount must be greater than or equal to 0" }
@@ -271,4 +288,5 @@ sealed interface ParseError {
     data object InvalidConfigKey : ParseError
     data object InvalidReviewTitle : ParseError
     data object InvalidReviewText : ParseError
+    data object InvalidReleaseYear : ParseError
 }

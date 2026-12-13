@@ -1,6 +1,7 @@
 package org.ratelog.movie.rating
 
 import org.ratelog.Rank
+import org.ratelog.ReleaseYear
 import org.ratelog.Review
 import org.ratelog.Score
 import org.ratelog.movie.Movie
@@ -29,7 +30,7 @@ data class Rating(
 @Repository
 interface RatingRepository {
     fun findByMovieIdAndUserId(movieId: Movie.Id, userId: User.Id): Rating?
-    fun findRankedByUserIdWithFilters(userId: User.Id, genreId: String?, limit: Int, name: String?, ratingCategory: String?): List<Pair<Rank, Rating>>
+    fun findRankedByUserIdWithFilters(userId: User.Id, genreId: String?, limit: Int, name: String?, ratingCategory: String?, releaseYear: ReleaseYear?): List<Pair<Rank, Rating>>
 
     fun save(rating: Rating)
     fun deleteById(ratingId: Rating.Id)

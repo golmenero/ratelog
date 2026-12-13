@@ -1,6 +1,7 @@
 package org.ratelog.tvshow.rating
 
 import org.ratelog.Rank
+import org.ratelog.ReleaseYear
 import org.ratelog.Review
 import org.ratelog.ReviewText
 import org.ratelog.ReviewTitle
@@ -39,9 +40,10 @@ class TvRatingRepositoryImpl(
         genreId: String?,
         limit: Int,
         name: String?,
-        ratingCategory: String?
+        ratingCategory: String?,
+        releaseYear: ReleaseYear?
     ): List<Pair<Rank, TvRating>> =
-        tvRatingDAO.findRankedRows(userId.value, genreId, name, limit, ratingCategory)
+        tvRatingDAO.findRankedRows(userId.value, genreId, name, limit, ratingCategory, releaseYear?.value)
             .map { Rank(it.rank.toInt()) to it.toDomain() }
 
     private fun TvRatingEntity.toDomain(): TvRating {
