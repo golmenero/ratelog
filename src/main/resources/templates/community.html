@@ -13,8 +13,8 @@
                 <div th:if="${feed == null or #lists.isEmpty(feed)}" class="empty-state" th:text="#{community.empty}">No posts yet.</div>
                 <div th:unless="${feed == null or #lists.isEmpty(feed)}">
                     <div th:each="item : ${feed}"
-                         th:classappend="${item.reviewText != null} ? 'clickable' : ''"
-                         th:data-open-modal="${item.reviewText != null} ? 'reviewDetailModal' : ''"
+                         class="clickable"
+                         data-open-modal="reviewDetailModal"
                          th:data-review-title="${item.reviewTitle != null} ? ${item.reviewTitle} : ''"
                          th:data-review-text="${item.reviewText != null} ? ${item.reviewText} : ''"
                          th:data-user-name="${item.username}"
@@ -22,7 +22,8 @@
                          th:data-media-title="${item.title}"
                          th:data-media-href="${item.mediaType == 'movie'} ? @{'/movie/' + ${item.tmdbId}} : @{'/tv/' + ${item.tmdbId}}"
                          th:data-season="${item.seasonNumber != null} ? ${item.seasonNumber} : ''"
-                         th:data-date="${item.ratedAt}">
+                         th:data-date="${item.ratedAt}"
+                         th:data-score="${#strings.replace(#numbers.formatDecimal(item.score, 1, 2), ',', '.')}">
                         <div class="flex gap top">
                             <div class="feed-avatar"><i data-lucide="user" aria-hidden="true"></i></div>
                             <div class="flex-1">
@@ -36,10 +37,10 @@
                                 <span class="username sm" th:text="#{feed.by} + ' ' + ${item.username}"></span>
                             </div>
                         </div>
-                        <div class="rating-detail-footer" th:if="${item.reviewText != null}">
+                        <div class="rating-detail-footer" th:if="${item.reviewTitle != null or item.reviewText != null}">
                             <br>
                             <h4 th:if="${item.reviewTitle != null}" th:text="${item.reviewTitle}"></h4>
-                            <p class="t-long" th:text="${item.reviewTextPreview}">Review preview</p>
+                            <p th:if="${item.reviewText != null}" class="t-long" th:text="${item.reviewTextPreview}">Review preview</p>
                         </div>
                         <div class="flex separate">
                             <span></span>

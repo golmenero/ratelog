@@ -15,11 +15,15 @@
             <a id="reviewDetailUser" class="link" href="#">
                 <span class="username sm"><span th:text="#{feed.by}">by</span> <span id="reviewDetailUserName"></span></span>
             </a>
-            <span class="date" id="reviewDetailDate"></span>
+            <div class="flex gap centered">
+                <span class="date" id="reviewDetailDate"></span>
+                <span class="rating sm" id="reviewDetailScore"></span>
+            </div>
         </div>
         <div class="separator"></div>
         <h4 id="reviewDetailTitle"></h4>
         <p id="reviewDetailText" class="t-long"></p>
+        <span id="reviewDetailEmptyText" hidden th:text="#{review.no.text}">No review text.</span>
     </div>
 
     <script>
@@ -36,12 +40,18 @@
             const seasonEl = document.getElementById('reviewDetailSeason');
             const seasonNumberEl = document.getElementById('reviewDetailSeasonNumber');
             const dateEl = document.getElementById('reviewDetailDate');
+            const scoreEl = document.getElementById('reviewDetailScore');
+            const emptyTextEl = document.getElementById('reviewDetailEmptyText');
 
             modal.addEventListener('modal:open', function (e) {
                 const data = e.detail.trigger?.dataset;
                 if (!data) return;
-                if (titleEl) titleEl.textContent = data.reviewTitle || '';
-                if (textEl) textEl.textContent = data.reviewText || '';
+                if (titleEl) {
+                    titleEl.textContent = data.reviewTitle || '';
+                    titleEl.hidden = !data.reviewTitle;
+                }
+                if (textEl) textEl.textContent = data.reviewText || emptyTextEl?.textContent || '';
+                if (scoreEl) scoreEl.textContent = data.score || '';
                 if (userEl) userEl.href = data.userHref || '#';
                 if (userNameEl) userNameEl.textContent = data.userName || '';
                 if (mediaEl) mediaEl.href = data.mediaHref || '#';
