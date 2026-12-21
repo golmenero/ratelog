@@ -28,6 +28,9 @@ class MovieRepositoryImpl(
     override fun findFollowedMovies(userId: User.Id): List<Movie> =
         movieDAO.findFollowedMovies(userId.value).map { it.toDomain() }
 
+    override fun findFollowedMoviesWithoutRating(userId: User.Id): List<Movie> =
+        movieDAO.findFollowedMoviesWithoutRating(userId.value).map { it.toDomain() }
+
     override fun findMoviesToUpdate(): List<Movie> =
         movieDAO.findMoviesToUpdate().map { it.toDomain() }
 

@@ -3,12 +3,15 @@ package org.ratelog.test
 import org.ratelog.*
 import org.ratelog.movie.Movie
 import org.ratelog.movie.MovieRepository
+import org.ratelog.movie.rating.RatingRepository
 import org.ratelog.user.User
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-class InMemoryMovieRepository : MovieRepository {
+class InMemoryMovieRepository(
+    private val ratingRepository: RatingRepository? = null,
+) : MovieRepository {
     private val store = ConcurrentHashMap<Movie.Id, Movie>()
     private val follows = ConcurrentHashMap<Pair<Long, Long>, Boolean>()
     private val idGenerator = AtomicLong(1)
@@ -30,6 +33,9 @@ class InMemoryMovieRepository : MovieRepository {
 
     override fun findFollowedMovies(userId: User.Id): List<Movie> =
         store.values.filter { follows[Pair(userId.value, it.id!!.value)] == true }
+
+    override fun findFollowedMoviesWithoutRating(userId: User.Id): List<Movie> =
+        findFollowedMovies(userId).filter { ratingRepository?.findByMovieIdAndUserId(it.id!!, userId) == null }
 
     override fun findMoviesToUpdate(): List<Movie> =
         store.values.filter { it.needsUpdate }

@@ -3,12 +3,15 @@ package org.ratelog.test
 import org.ratelog.*
 import org.ratelog.tvshow.TvShow
 import org.ratelog.tvshow.TvShowRepository
+import org.ratelog.tvshow.rating.TvRatingRepository
 import org.ratelog.user.User
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-class InMemoryTvShowRepository : TvShowRepository {
+class InMemoryTvShowRepository(
+    private val tvRatingRepository: TvRatingRepository? = null,
+) : TvShowRepository {
     private val store = ConcurrentHashMap<TvShow.Id, TvShow>()
     private val follows = ConcurrentHashMap<Pair<Long, Long>, Boolean>()
     private val idGenerator = AtomicLong(1)
@@ -30,6 +33,14 @@ class InMemoryTvShowRepository : TvShowRepository {
 
     override fun findFollowedTvShows(userId: User.Id): List<TvShow> =
         store.values.filter { follows[Pair(userId.value, it.id!!.value)] == true }
+
+    override fun findFollowedTvShowsWithoutLastSeasonRating(userId: User.Id): List<TvShow> =
+        findFollowedTvShows(userId).filter { show ->
+            val lastSeasonNumber = show.lastSeasonNumber ?: return@filter false
+            tvRatingRepository?.findByTvShowIdAndUserId(show.id!!, userId)
+                ?.seasonRatings
+                ?.any { it.seasonNumber.value == lastSeasonNumber } != true
+        }
 
     override fun findTvShowsToUpdate(): List<TvShow> =
         store.values.filter { it.needsUpdate }

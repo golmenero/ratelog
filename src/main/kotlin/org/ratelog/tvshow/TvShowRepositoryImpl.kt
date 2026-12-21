@@ -27,6 +27,9 @@ class TvShowRepositoryImpl(
     override fun findFollowedTvShows(userId: User.Id): List<TvShow> =
         tvShowDAO.findFollowedTvShows(userId.value).map { it.toDomain() }
 
+    override fun findFollowedTvShowsWithoutLastSeasonRating(userId: User.Id): List<TvShow> =
+        tvShowDAO.findFollowedTvShowsWithoutLastSeasonRating(userId.value).map { it.toDomain() }
+
     override fun findTvShowsToUpdate(): List<TvShow> =
         tvShowDAO.findTvShowsToUpdate().map { it.toDomain() }
 

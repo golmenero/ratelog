@@ -45,6 +45,19 @@ interface MovieDAO : CrudRepository<MovieEntity, Long> {
 
     @Query(
         """
+        SELECT m.* FROM movies m
+        INNER JOIN movie_follows mf ON m.id = mf.movie_id
+        WHERE mf.user_id = :userId
+          AND NOT EXISTS (
+              SELECT 1 FROM movie_ratings mr
+              WHERE mr.movie_id = m.id AND mr.user_id = :userId
+          )
+        """
+    )
+    fun findFollowedMoviesWithoutRating(userId: Long): List<MovieEntity>
+
+    @Query(
+        """
         SELECT * FROM movies
         WHERE needs_update = true
         """

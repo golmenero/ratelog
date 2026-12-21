@@ -34,11 +34,10 @@ class TvShowPremieresHandler(
 ) {
     @Transactional
     fun handle(query: TvShowPremieresQuery): Either<TvShowPremieresHandlerError, TvShowPremieres> = either {
-        val followedTvShows = query.userId.let(tvShowRepository::findFollowedTvShows)
+        val followedTvShows = query.userId.let(tvShowRepository::findFollowedTvShowsWithoutLastSeasonRating)
         val today = LocalDate.now()
 
         val items = followedTvShows
-            .filter { it.lastSeasonNumber != null }
             .map { show ->
                 val description = tvDescriptionRepository.findByTmdbIdAndLang(show.tmdbId, query.lang)
                 val name = description?.name?.value ?: show.originalName.value

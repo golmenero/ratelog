@@ -49,6 +49,22 @@ interface TvShowDAO : CrudRepository<TvShowEntity, Long> {
     @Query(
         """
         SELECT tv.* FROM tv tv
+        INNER JOIN tv_follows tf ON tv.id = tf.tv_show_id
+        WHERE tf.user_id = :userId
+          AND tv.last_season_number IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM season_ratings sr
+              WHERE sr.tv_show_id = tv.id
+                AND sr.user_id = :userId
+                AND sr.season_number = tv.last_season_number
+          )
+        """
+    )
+    fun findFollowedTvShowsWithoutLastSeasonRating(userId: Long): List<TvShowEntity>
+
+    @Query(
+        """
+        SELECT tv.* FROM tv tv
         WHERE tv.needs_update = true
         """
     )

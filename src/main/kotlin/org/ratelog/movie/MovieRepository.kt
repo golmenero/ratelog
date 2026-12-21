@@ -33,6 +33,7 @@ interface MovieRepository {
     fun findByTmdbId(tmdbId: TmdbId): Movie?
     fun save(movie: Movie): Movie
     fun findFollowedMovies(userId: User.Id): List<Movie>
+    fun findFollowedMoviesWithoutRating(userId: User.Id): List<Movie>
     fun findMoviesToUpdate(): List<Movie>
     fun isFollowed(userId: User.Id, movieId: Movie.Id): Boolean
     fun toggleFollow(userId: User.Id, movieId: Movie.Id)

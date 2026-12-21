@@ -33,7 +33,7 @@ class MoviePremieresHandler(
 ) {
     @Transactional
     fun handle(query: MoviePremieresQuery): Either<MoviePremieresHandlerError, MoviePremieres> = either {
-        val followedMovies = query.userId.let(movieRepository::findFollowedMovies)
+        val followedMovies = query.userId.let(movieRepository::findFollowedMoviesWithoutRating)
         val today = LocalDate.now()
 
         val items = followedMovies.map { movie ->
