@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 ### ➕ Added
 ### ⚡ Changed
+### 🔧 Fixed
+
+## Release v2.7.0
+### ➕ Added
+### ⚡ Changed
 - All feed posts (community and profile), including those without review text, are now clickable and open the review detail modal.
 ### 🔧 Fixed
 - Premieres now list without taking into account already reviewed media.
