@@ -1,6 +1,8 @@
 package org.ratelog.test
 
 import org.ratelog.*
+import org.ratelog.alert.Alert
+import org.ratelog.alert.AlertType
 import org.ratelog.movie.Movie
 import org.ratelog.movie.rating.Rating
 import org.ratelog.tvshow.TvSeason
@@ -121,6 +123,30 @@ object TvSeasonFactory {
         tvShowId = tvShowId,
         seasonNumber = SeasonNumber(seasonNumber),
         episodeCount = EpisodeCount(episodeCount),
+    )
+}
+
+object AlertFactory {
+    fun anAlert(
+        id: Long? = null,
+        userId: User.Id,
+        actorId: User.Id,
+        type: AlertType = AlertType.review,
+        mediaType: MediaType = MediaType.movie,
+        mediaId: Long = 1,
+        seasonNumber: Int? = null,
+        listId: Long? = null,
+        createdAtEpochMs: Long = System.currentTimeMillis(),
+    ) = Alert(
+        id = id?.let { Alert.Id(it) },
+        userId = userId,
+        actorId = actorId,
+        type = type,
+        mediaType = mediaType,
+        mediaId = mediaId,
+        seasonNumber = seasonNumber?.let(::SeasonNumber),
+        listId = listId?.let { org.ratelog.customlist.CustomList.Id(it) },
+        createdAtEpochMs = createdAtEpochMs,
     )
 }
 

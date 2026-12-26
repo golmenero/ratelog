@@ -43,6 +43,11 @@ class InMemoryUserRepository : UserRepository {
             .filter { it.first == userId.value }
             .mapNotNull { (_, followedId) -> findById(User.Id(followedId)) }
 
+    override fun findFollowersByUserId(userId: User.Id): List<User> =
+        follows
+            .filter { it.second == userId.value }
+            .mapNotNull { (followerId, _) -> findById(User.Id(followerId)) }
+
     override fun isFollowing(followerId: User.Id, followedId: User.Id): Boolean =
         (followerId.value to followedId.value) in follows
 
