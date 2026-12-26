@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 <body>
-<header class="site-header" th:fragment="nav(active)">
+<th:block th:fragment="nav(active)">
+<header class="site-header">
     <div class="nav-brand">
         <a href="/" class="nav-monogram" th:aria-label="#{nav.home}"><img src="/img/logo.svg" th:alt="#{app.name}"></a>
     </div>
@@ -14,6 +15,10 @@
     </nav>
 
     <div class="nav-auth" th:if="${#authentication.isAuthenticated() and #authentication.name != 'anonymousUser'}">
+        <button type="button" class="nav-link btn alerts-bell" data-alerts-toggle aria-expanded="false" aria-controls="alertsPanel" th:aria-label="#{nav.alerts}">
+            <i data-lucide="bell" aria-hidden="true"></i>
+            <span class="alerts-badge" data-alerts-badge hidden></span>
+        </button>
         <a href="/profile" class="nav-link btn" th:aria-label="#{nav.profile}">
             <i data-lucide="user" aria-hidden="true"></i>
         </a>
@@ -55,6 +60,11 @@
         <button class="nav-sheet-close" id="btnNavSettingsClose" type="button" th:aria-label="#{modal.close}">
             <i data-lucide="x" aria-hidden="true"></i>
         </button>
+        <button type="button" class="nav-sheet-item" data-alerts-toggle aria-expanded="false" aria-controls="alertsPanel">
+            <i data-lucide="bell" aria-hidden="true"></i>
+            <span th:text="#{nav.alerts}">Alerts</span>
+            <span class="alerts-badge" data-alerts-badge hidden></span>
+        </button>
         <a class="nav-sheet-item" href="/profile">
             <i data-lucide="user" aria-hidden="true"></i>
             <span th:text="#{nav.profile}">Profile</span>
@@ -72,5 +82,8 @@
         </form>
     </div>
 </header>
+<div th:replace="~{fragments/alerts-panel :: alertsPanel}"></div>
+<div th:replace="~{fragments/review-detail-modal :: reviewDetailModal}"></div>
+</th:block>
 </body>
 </html>

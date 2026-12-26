@@ -35,5 +35,6 @@
   btn.addEventListener('click', () => isOpen() ? close() : open());
   if (btnClose) btnClose.addEventListener('click', close);
   backdrop.addEventListener('click', close);
+  sheet.addEventListener('click', (e) => { if (e.target.closest('[data-open-modal], [data-alerts-toggle]')) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 })();
