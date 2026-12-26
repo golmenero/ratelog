@@ -292,19 +292,6 @@
   background: var(--surface-strong);
   box-shadow: var(--shadow);
 
-  &::before {
-    content: '';
-    position: absolute;
-    top: -7px;
-    left: var(--arrow-left, 24px);
-    width: 14px;
-    height: 14px;
-    background: var(--surface-strong);
-    border-left: 1px solid var(--border-strong);
-    border-top: 1px solid var(--border-strong);
-    transform: translateX(-50%) rotate(45deg);
-  }
-
   &[hidden] {
     display: none;
   }
@@ -332,10 +319,6 @@
     width: auto;
     max-height: 60vh;
     z-index: 65;
-
-    &::before {
-      display: none;
-    }
   }
 }
 

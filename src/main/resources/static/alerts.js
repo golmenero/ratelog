@@ -6,8 +6,6 @@
     const badges = document.querySelectorAll('[data-alerts-badge]');
     if (!panel || !body) return;
 
-    let activeTrigger = null;
-
     async function load() {
       try {
         const response = await fetch('/alerts/panel', {
@@ -41,47 +39,19 @@
       }
     }
 
-    function positionPanel(trigger) {
-      if (window.matchMedia('(max-width: 720px)').matches || !trigger) {
-        panel.style.top = '';
-        panel.style.left = '';
-        panel.style.right = '';
-        return;
-      }
-
-      const rect = trigger.getBoundingClientRect();
-      const panelWidth = panel.offsetWidth || 380;
-      const left = Math.min(
-        Math.max(8, rect.right - panelWidth),
-        window.innerWidth - panelWidth - 8
-      );
-      const arrowLeft = Math.min(
-        Math.max(18, rect.left + rect.width / 2 - left),
-        panelWidth - 18
-      );
-
-      panel.style.top = Math.round(rect.bottom + 12) + 'px';
-      panel.style.left = Math.round(left) + 'px';
-      panel.style.right = 'auto';
-      panel.style.setProperty('--arrow-left', Math.round(arrowLeft) + 'px');
-    }
-
-    function open(trigger) {
-      activeTrigger = trigger;
+    function open() {
       panel.hidden = false;
       toggles.forEach((toggle) => toggle.setAttribute('aria-expanded', 'true'));
-      positionPanel(trigger);
       load();
     }
 
     function close() {
       panel.hidden = true;
-      activeTrigger = null;
       toggles.forEach((toggle) => toggle.setAttribute('aria-expanded', 'false'));
     }
 
     toggles.forEach((toggle) => {
-      toggle.addEventListener('click', () => panel.hidden ? open(toggle) : close());
+      toggle.addEventListener('click', () => panel.hidden ? open() : close());
     });
 
     document.addEventListener('click', (event) => {
@@ -92,10 +62,6 @@
 
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && !panel.hidden) close();
-    });
-
-    window.addEventListener('resize', () => {
-      if (!panel.hidden && activeTrigger) positionPanel(activeTrigger);
     });
 
     body.addEventListener('click', function (event) {
