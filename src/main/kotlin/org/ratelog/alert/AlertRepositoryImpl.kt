@@ -16,6 +16,9 @@ class AlertRepositoryImpl(
     override fun findByUserId(userId: User.Id): List<Alert> =
         alertDAO.findByUserId(userId.value).map { it.toDomain() }
 
+    override fun countByUserId(userId: User.Id): Long =
+        alertDAO.countByUserId(userId.value)
+
     override fun findById(id: Alert.Id): Alert? =
         alertDAO.findById(id.value).orElse(null)?.toDomain()
 

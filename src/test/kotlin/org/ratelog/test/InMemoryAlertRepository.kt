@@ -25,6 +25,9 @@ class InMemoryAlertRepository : AlertRepository {
             .filter { it.userId == userId }
             .sortedWith(compareByDescending<Alert> { it.createdAtEpochMs }.thenByDescending { it.id?.value ?: 0 })
 
+    override fun countByUserId(userId: User.Id): Long =
+        store.values.count { it.userId == userId }.toLong()
+
     override fun findById(id: Alert.Id): Alert? = store[id]
 
     override fun deleteById(id: Alert.Id) {

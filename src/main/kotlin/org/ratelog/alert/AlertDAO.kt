@@ -24,4 +24,7 @@ data class AlertEntity(
 interface AlertDAO : CrudRepository<AlertEntity, Long> {
     @Query("SELECT * FROM alerts WHERE user_id = :userId ORDER BY created_at_epoch_ms DESC, id DESC")
     fun findByUserId(userId: Long): List<AlertEntity>
+
+    @Query("SELECT COUNT(*) FROM alerts WHERE user_id = :userId")
+    fun countByUserId(userId: Long): Long
 }

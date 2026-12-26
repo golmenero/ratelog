@@ -22,3 +22,5 @@ data class Alert(
 ) {
     data class Id(val value: Long)
 }
+
+data class AlertCount(val value: Long)
