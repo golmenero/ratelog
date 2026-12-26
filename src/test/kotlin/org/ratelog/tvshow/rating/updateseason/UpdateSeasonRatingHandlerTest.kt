@@ -328,4 +328,5 @@ class UpdateSeasonRatingHandlerTest {
         assertTrue(result.isLeft())
         assertEquals(UpdateSeasonRatingHandlerError.SeasonRatingNotFound, result.fold({ it }, { fail("Should not return success") }))
     }
+
 }

@@ -27,6 +27,7 @@ interface UserRepository {
     fun findByUsernameContaining(username: Username, followerId: User.Id): List<User>
 
     fun findFollowingByUserId(userId: User.Id): List<User>
+    fun findFollowersByUserId(userId: User.Id): List<User>
     fun isFollowing(followerId: User.Id, followedId: User.Id): Boolean
     fun toggleFollow(followerId: User.Id, followedId: User.Id)
 

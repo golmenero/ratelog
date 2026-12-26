@@ -294,4 +294,5 @@ class UpdateRatingHandlerTest {
         assertTrue(result.isLeft())
         assertEquals(UpdateRatingHandlerError.RatingNotFound, result.fold({ it }, { fail("Should not return success") }))
     }
+
 }

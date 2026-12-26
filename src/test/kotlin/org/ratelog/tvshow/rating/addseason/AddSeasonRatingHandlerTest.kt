@@ -3,22 +3,32 @@ package org.ratelog.tvshow.rating.addseason
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.ratelog.MediaType
 import org.ratelog.SeasonNumber
+import org.ratelog.alert.AlertType
+import org.ratelog.alert.create.CreateAlertsHandler
+import org.ratelog.test.InMemoryAlertRepository
 import org.ratelog.test.InMemoryTvRatingRepository
+import org.ratelog.test.InMemoryUserRepository
 import org.ratelog.test.TvRatingFactory
 import org.ratelog.test.TvShowFactory
+import org.ratelog.test.UserFactory
 import org.ratelog.tvshow.TvShow
 import org.ratelog.user.User
 
 class AddSeasonRatingHandlerTest {
 
     private lateinit var tvRatingRepository: InMemoryTvRatingRepository
+    private lateinit var userRepository: InMemoryUserRepository
+    private lateinit var alertRepository: InMemoryAlertRepository
     private lateinit var handler: AddSeasonRatingHandler
 
     @BeforeEach
     fun setUp() {
         tvRatingRepository = InMemoryTvRatingRepository()
-        handler = AddSeasonRatingHandler(tvRatingRepository)
+        userRepository = InMemoryUserRepository()
+        alertRepository = InMemoryAlertRepository()
+        handler = AddSeasonRatingHandler(tvRatingRepository, CreateAlertsHandler(userRepository, alertRepository))
     }
 
     @Test
@@ -171,5 +181,64 @@ class AddSeasonRatingHandlerTest {
         val savedRating = tvRatingRepository.findByTvShowIdAndUserId(TvShow.Id(1), User.Id(1))
         assertNotNull(savedRating)
         assertNull(savedRating!!.seasonRatings[0].review)
+    }
+
+    @Test
+    fun `given a follower when adding a season rating with review then the follower receives a review alert`() {
+        // Given
+        userRepository.save(UserFactory.aUser(id = 1, username = "actor"))
+        userRepository.save(UserFactory.aUser(id = 2, username = "follower"))
+        userRepository.toggleFollow(User.Id(2), User.Id(1))
+        val command = AddSeasonRating(
+            tvShowId = TvShow.Id(1),
+            seasonNumber = SeasonNumber(2),
+            userId = User.Id(1),
+            directing = org.ratelog.Score(5.0),
+            cinematography = org.ratelog.Score(5.0),
+            acting = org.ratelog.Score(5.0),
+            soundtrack = org.ratelog.Score(5.0),
+            screenplay = org.ratelog.Score(5.0),
+            reviewTitle = "Great season",
+            reviewText = "Great season!"
+        )
+
+        // When
+        val result = handler.handle(command)
+
+        // Then
+        assertTrue(result.isRight())
+        val alerts = alertRepository.findByUserId(User.Id(2))
+        assertEquals(1, alerts.size)
+        assertEquals(AlertType.review, alerts[0].type)
+        assertEquals(MediaType.tvshow, alerts[0].mediaType)
+        assertEquals(1L, alerts[0].mediaId)
+        assertEquals(SeasonNumber(2), alerts[0].seasonNumber)
+    }
+
+    @Test
+    fun `given a follower when adding a season rating without review then the follower also receives a review alert`() {
+        // Given
+        userRepository.save(UserFactory.aUser(id = 1, username = "actor"))
+        userRepository.save(UserFactory.aUser(id = 2, username = "follower"))
+        userRepository.toggleFollow(User.Id(2), User.Id(1))
+        val command = AddSeasonRating(
+            tvShowId = TvShow.Id(1),
+            seasonNumber = SeasonNumber(1),
+            userId = User.Id(1),
+            directing = org.ratelog.Score(5.0),
+            cinematography = org.ratelog.Score(5.0),
+            acting = org.ratelog.Score(5.0),
+            soundtrack = org.ratelog.Score(5.0),
+            screenplay = org.ratelog.Score(5.0),
+            reviewTitle = null,
+            reviewText = null
+        )
+
+        // When
+        val result = handler.handle(command)
+
+        // Then
+        assertTrue(result.isRight())
+        assertEquals(1, alertRepository.findByUserId(User.Id(2)).size)
     }
 }

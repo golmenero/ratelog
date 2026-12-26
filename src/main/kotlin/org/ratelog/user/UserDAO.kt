@@ -58,4 +58,7 @@ interface UserFollowDAO : CrudRepository<UserFollowEntity, Long> {
 
     @Query("SELECT u.* FROM users u INNER JOIN users_follows uf ON u.id = uf.followed_id WHERE uf.follower_id = :userId ORDER BY uf.created_at_epoch_ms DESC")
     fun findFollowingUsers(userId: Long): List<UserEntity>
+
+    @Query("SELECT u.* FROM users u INNER JOIN users_follows uf ON u.id = uf.follower_id WHERE uf.followed_id = :userId ORDER BY uf.created_at_epoch_ms DESC")
+    fun findFollowersUsers(userId: Long): List<UserEntity>
 }

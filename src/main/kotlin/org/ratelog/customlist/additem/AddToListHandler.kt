@@ -3,6 +3,9 @@ package org.ratelog.customlist.additem
 import arrow.core.Either
 import arrow.core.raise.either
 import org.ratelog.MediaType
+import org.ratelog.alert.AlertType
+import org.ratelog.alert.create.CreateAlertsCommand
+import org.ratelog.alert.create.CreateAlertsHandler
 import org.ratelog.customlist.CustomList
 import org.ratelog.customlist.CustomListItem
 import org.ratelog.customlist.CustomListRepository
@@ -25,7 +28,8 @@ data class AddToListCommand(
 
 @Service
 class AddToListHandler(
-    private val customListRepository: CustomListRepository
+    private val customListRepository: CustomListRepository,
+    private val createAlertsHandler: CreateAlertsHandler,
 ) {
     @Transactional
     fun handle(command: AddToListCommand): Either<AddToListError, Unit> = either {
@@ -58,5 +62,17 @@ class AddToListHandler(
             position = maxPosition + 1,
             addedAtEpochMs = System.currentTimeMillis()
         ).let(customListRepository::addItem)
+
+        if (list.isPublic) {
+            createAlertsHandler.handle(
+                CreateAlertsCommand(
+                    actorId = command.userId,
+                    type = AlertType.list_item,
+                    mediaType = mediaType,
+                    mediaId = command.mediaId,
+                    listId = command.listId,
+                )
+            ).bind()
+        }
     }
 }

@@ -3,9 +3,13 @@ package org.ratelog.tvshow.rating.addseason
 import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
+import org.ratelog.MediaType
 import org.ratelog.Review
 import org.ratelog.Score
 import org.ratelog.SeasonNumber
+import org.ratelog.alert.AlertType
+import org.ratelog.alert.create.CreateAlertsCommand
+import org.ratelog.alert.create.CreateAlertsHandler
 import org.ratelog.tvshow.TvShow
 import org.ratelog.tvshow.rating.TvRating
 import org.ratelog.tvshow.rating.TvRatingRepository
@@ -30,6 +34,7 @@ data class AddSeasonRating(
 @Component
 class AddSeasonRatingHandler(
     private val tvRatingRepository: TvRatingRepository,
+    private val createAlertsHandler: CreateAlertsHandler,
 ) {
     @Transactional
     fun handle(command: AddSeasonRating): Either<AddSeasonRatingHandlerError, Unit> = either {
@@ -61,6 +66,16 @@ class AddSeasonRatingHandler(
             createdAt = Instant.now(),
             review = review,
         ).let(tvRatingRepository::save)
+
+        createAlertsHandler.handle(
+            CreateAlertsCommand(
+                actorId = command.userId,
+                type = AlertType.review,
+                mediaType = MediaType.tvshow,
+                mediaId = command.tvShowId.value,
+                seasonNumber = command.seasonNumber,
+            )
+        ).bind()
     }
 
     private fun parseReview(title: String?, text: String?): Either<AddSeasonRatingHandlerError, Review?> =

@@ -35,6 +35,9 @@ class UserRepositoryImpl(
     override fun findFollowingByUserId(userId: User.Id): List<User> =
         userFollowDAO.findFollowingUsers(userId.value).map { it.toDomain() }
 
+    override fun findFollowersByUserId(userId: User.Id): List<User> =
+        userFollowDAO.findFollowersUsers(userId.value).map { it.toDomain() }
+
     override fun isFollowing(followerId: User.Id, followedId: User.Id): Boolean =
         userFollowDAO.findByFollowerIdAndFollowedId(followerId.value, followedId.value).isPresent
 

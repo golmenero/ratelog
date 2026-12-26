@@ -3,8 +3,12 @@ package org.ratelog.movie.rating.add
 import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
+import org.ratelog.MediaType
 import org.ratelog.Review
 import org.ratelog.Score
+import org.ratelog.alert.AlertType
+import org.ratelog.alert.create.CreateAlertsCommand
+import org.ratelog.alert.create.CreateAlertsHandler
 import org.ratelog.movie.Movie
 import org.ratelog.movie.rating.Rating
 import org.ratelog.movie.rating.RatingRepository
@@ -28,6 +32,7 @@ data class AddRating(
 @Component
 class AddRatingHandler(
     private val ratingRepository: RatingRepository,
+    private val createAlertsHandler: CreateAlertsHandler,
 ) {
     @Transactional
     fun handle(command: AddRating): Either<AddRatingHandlerError, Unit> = either {
@@ -58,6 +63,15 @@ class AddRatingHandler(
             createdAt = Instant.now(),
             review = review,
         ).updateScore().let(ratingRepository::save)
+
+        createAlertsHandler.handle(
+            CreateAlertsCommand(
+                actorId = command.userId,
+                type = AlertType.review,
+                mediaType = MediaType.movie,
+                mediaId = command.movieId.value,
+            )
+        ).bind()
     }
 
     private fun parseReview(title: String?, text: String?): Either<AddRatingHandlerError, Review?> =
