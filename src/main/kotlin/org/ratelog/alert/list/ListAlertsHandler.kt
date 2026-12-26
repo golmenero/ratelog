@@ -11,8 +11,10 @@ import org.ratelog.customlist.CustomList
 import org.ratelog.customlist.CustomListRepository
 import org.ratelog.movie.Movie
 import org.ratelog.movie.MovieRepository
+import org.ratelog.movie.rating.RatingRepository
 import org.ratelog.tvshow.TvShow
 import org.ratelog.tvshow.TvShowRepository
+import org.ratelog.tvshow.rating.TvRatingRepository
 import org.ratelog.user.User
 import org.ratelog.user.UserRepository
 import org.springframework.stereotype.Service
@@ -34,6 +36,9 @@ data class AlertItem(
     val seasonNumber: SeasonNumber?,
     val listId: CustomList.Id?,
     val listName: String?,
+    val reviewTitle: String?,
+    val reviewText: String?,
+    val score: Double?,
     val createdAtEpochMs: Long,
 )
 
@@ -43,6 +48,8 @@ class ListAlertsHandler(
     private val userRepository: UserRepository,
     private val movieRepository: MovieRepository,
     private val tvShowRepository: TvShowRepository,
+    private val ratingRepository: RatingRepository,
+    private val tvRatingRepository: TvRatingRepository,
     private val customListRepository: CustomListRepository,
 ) {
     fun handle(query: ListAlertsQuery): Either<ListAlertsError, List<AlertItem>> = either {
@@ -51,12 +58,23 @@ class ListAlertsHandler(
 
     private fun toItem(alert: Alert): AlertItem? {
         val actor = userRepository.findById(alert.actorId) ?: return null
-        val (tmdbId, mediaTitle) = when (alert.mediaType) {
+        val media = when (alert.mediaType) {
             MediaType.movie -> movieRepository.findById(Movie.Id(alert.mediaId))
-                ?.let { it.tmdbId.value to it.originalTitle.value }
+                ?.let { MediaDetails(it.tmdbId.value, it.originalTitle.value) }
             MediaType.tvshow -> tvShowRepository.findById(TvShow.Id(alert.mediaId))
-                ?.let { it.tmdbId.value to it.originalName.value }
-        } ?: (null to "")
+                ?.let { MediaDetails(it.tmdbId.value, it.originalName.value) }
+        }
+        val review = when (alert.type) {
+            AlertType.review -> when (alert.mediaType) {
+                MediaType.movie -> ratingRepository.findByMovieIdAndUserId(Movie.Id(alert.mediaId), alert.actorId)
+                    ?.let { ReviewDetails(it.review?.title?.value, it.review?.text?.value, it.score?.value) }
+                MediaType.tvshow -> tvRatingRepository.findByTvShowIdAndUserId(TvShow.Id(alert.mediaId), alert.actorId)
+                    ?.seasonRatings
+                    ?.find { it.seasonNumber == alert.seasonNumber }
+                    ?.let { ReviewDetails(it.review?.title?.value, it.review?.text?.value, it.score.value) }
+            }
+            AlertType.list_item -> null
+        }
 
         return AlertItem(
             id = alert.id!!,
@@ -64,12 +82,18 @@ class ListAlertsHandler(
             actorId = alert.actorId,
             actorUsername = actor.username.value,
             mediaType = alert.mediaType,
-            tmdbId = tmdbId,
-            mediaTitle = mediaTitle,
+            tmdbId = media?.tmdbId,
+            mediaTitle = media?.title ?: "",
             seasonNumber = alert.seasonNumber,
             listId = alert.listId,
             listName = alert.listId?.let { customListRepository.findById(it)?.name?.value },
+            reviewTitle = review?.title,
+            reviewText = review?.text,
+            score = review?.score,
             createdAtEpochMs = alert.createdAtEpochMs,
         )
     }
+
+    private data class MediaDetails(val tmdbId: Int, val title: String)
+    private data class ReviewDetails(val title: String?, val text: String?, val score: Double?)
 }

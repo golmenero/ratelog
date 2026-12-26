@@ -4,13 +4,17 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.ratelog.alert.AlertType
+import org.ratelog.movie.Movie
 import org.ratelog.test.AlertFactory
 import org.ratelog.test.InMemoryAlertRepository
 import org.ratelog.test.InMemoryCustomListRepository
 import org.ratelog.test.InMemoryMovieRepository
+import org.ratelog.test.InMemoryRatingRepository
+import org.ratelog.test.InMemoryTvRatingRepository
 import org.ratelog.test.InMemoryTvShowRepository
 import org.ratelog.test.InMemoryUserRepository
 import org.ratelog.test.MovieFactory
+import org.ratelog.test.RatingFactory
 import org.ratelog.test.TvShowFactory
 import org.ratelog.test.UserFactory
 import org.ratelog.user.User
@@ -21,6 +25,8 @@ class ListAlertsHandlerTest {
     private lateinit var userRepository: InMemoryUserRepository
     private lateinit var movieRepository: InMemoryMovieRepository
     private lateinit var tvShowRepository: InMemoryTvShowRepository
+    private lateinit var ratingRepository: InMemoryRatingRepository
+    private lateinit var tvRatingRepository: InMemoryTvRatingRepository
     private lateinit var customListRepository: InMemoryCustomListRepository
     private lateinit var handler: ListAlertsHandler
 
@@ -30,12 +36,16 @@ class ListAlertsHandlerTest {
         userRepository = InMemoryUserRepository()
         movieRepository = InMemoryMovieRepository()
         tvShowRepository = InMemoryTvShowRepository()
+        ratingRepository = InMemoryRatingRepository()
+        tvRatingRepository = InMemoryTvRatingRepository()
         customListRepository = InMemoryCustomListRepository()
         handler = ListAlertsHandler(
             alertRepository,
             userRepository,
             movieRepository,
             tvShowRepository,
+            ratingRepository,
+            tvRatingRepository,
             customListRepository,
         )
     }
@@ -46,6 +56,15 @@ class ListAlertsHandlerTest {
         userRepository.save(UserFactory.aUser(id = 1, username = "actor"))
         userRepository.save(UserFactory.aUser(id = 2, username = "follower"))
         movieRepository.save(MovieFactory.aMovie(id = 1, tmdbId = 550, originalTitle = "Fight Club"))
+        ratingRepository.save(
+            RatingFactory.aRating(
+                id = 1,
+                movieId = Movie.Id(1),
+                userId = User.Id(1),
+                reviewTitle = "Review title",
+                reviewText = "Review text",
+            )
+        )
         alertRepository.saveAll(
             listOf(
                 AlertFactory.anAlert(
@@ -82,6 +101,9 @@ class ListAlertsHandlerTest {
         assertEquals("Fight Club", alerts[0].mediaTitle)
         assertEquals(550, alerts[0].tmdbId)
         assertEquals(AlertType.review, alerts[0].type)
+        assertEquals("Review title", alerts[0].reviewTitle)
+        assertEquals("Review text", alerts[0].reviewText)
+        assertEquals(5.0, alerts[0].score)
     }
 
     @Test
