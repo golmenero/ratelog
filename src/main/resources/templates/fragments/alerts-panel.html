@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<body>
+<div th:fragment="alertsPanel" id="alertsPanel" class="alerts-panel" hidden>
+    <div class="flex separate centered">
+        <h3 th:text="#{alerts.title}">Alerts</h3>
+    </div>
+    <div class="separator"></div>
+    <div id="alertsPanelBody" class="alerts-list"></div>
+</div>
+
+<th:block th:fragment="alertsList">
+    <div th:if="${alerts == null or #lists.isEmpty(alerts)}" class="empty-state" th:text="#{alerts.empty}">No alerts yet.</div>
+    <div th:unless="${alerts == null or #lists.isEmpty(alerts)}">
+        <div th:each="alert : ${alerts}"
+             class="card"
+             th:classappend="${alert.type == 'review' or (alert.type == 'list_item' and alert.listId != null)} ? ' clickable' : ''"
+             th:attr="data-open-modal=${alert.type == 'review'} ? 'reviewDetailModal' : null"
+             th:data-alert-href="${alert.type == 'list_item' and alert.listId != null} ? @{'/list/' + ${alert.listId}} : ''"
+             th:data-review-title="${alert.reviewTitle != null} ? ${alert.reviewTitle} : ''"
+             th:data-review-text="${alert.reviewText != null} ? ${alert.reviewText} : ''"
+             th:data-user-name="${alert.actorUsername}"
+             th:data-user-href="@{'/profile/' + ${alert.actorId}}"
+             th:data-media-title="${alert.mediaTitle}"
+             th:data-media-href="${alert.mediaHref != null} ? ${alert.mediaHref} : ''"
+             th:data-season="${alert.seasonNumber != null} ? ${alert.seasonNumber} : ''"
+             th:data-date="${alert.createdAt}"
+             th:data-score="${#strings.replace(#numbers.formatDecimal(alert.score ?: 0.0, 1, 2), ',', '.')}">
+            <div class="flex separate centered gap">
+                <div class="flex gap centered">
+                    <span th:text="${alert.type == 'review'
+                        ? (alert.seasonNumber != null
+                            ? #{alerts.review.season.message(${alert.actorUsername}, ${alert.mediaTitle}, ${alert.seasonNumber})}
+                            : #{alerts.review.message(${alert.actorUsername}, ${alert.mediaTitle})})
+                        : (alert.listName != null
+                            ? #{alerts.list.item.message(${alert.actorUsername}, ${alert.mediaTitle}, ${alert.listName})}
+                            : #{alerts.list.item.unknown.message(${alert.actorUsername}, ${alert.mediaTitle})})}">alert message</span>
+                </div>
+                <div class="flex gap centered">
+                    <form th:action="@{'/alerts/' + ${alert.id} + '/delete'}" method="post" class="js-delete-alert">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <button type="submit" th:aria-label="#{alerts.delete}">
+                            <i data-lucide="x" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>
