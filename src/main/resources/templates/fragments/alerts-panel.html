@@ -28,13 +28,7 @@
              th:data-score="${#strings.replace(#numbers.formatDecimal(alert.score ?: 0.0, 1, 2), ',', '.')}">
             <div class="flex separate centered gap">
                 <div class="flex gap centered">
-                    <span th:text="${alert.type == 'review'
-                        ? (alert.seasonNumber != null
-                            ? #{alerts.review.season.message(${alert.actorUsername}, ${alert.mediaTitle}, ${alert.seasonNumber})}
-                            : #{alerts.review.message(${alert.actorUsername}, ${alert.mediaTitle})})
-                        : (alert.listName != null
-                            ? #{alerts.list.item.message(${alert.actorUsername}, ${alert.mediaTitle}, ${alert.listName})}
-                            : #{alerts.list.item.unknown.message(${alert.actorUsername}, ${alert.mediaTitle})})}">alert message</span>
+                    <span th:text="${alert.message}">alert message</span>
                 </div>
                 <div class="flex gap centered">
                     <form th:action="@{'/alerts/' + ${alert.id} + '/delete'}" method="post" class="js-delete-alert">
