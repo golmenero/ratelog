@@ -312,12 +312,12 @@
 
 @media (max-width: 720px) {
   .alerts-panel {
-    top: auto;
-    right: 8px;
-    bottom: 76px;
-    left: 8px;
-    width: auto;
-    max-height: 60vh;
+    top: 80px;
+    right: 16px;
+    bottom: auto;
+    left: auto;
+    width: min(360px, calc(100vw - 32px));
+    max-height: 70vh;
     z-index: 65;
   }
 }

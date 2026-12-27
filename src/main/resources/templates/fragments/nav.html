@@ -34,6 +34,15 @@
         </form>
     </div>
 
+    <button type="button"
+            class="nav-mobile-alerts alerts-bell"
+            th:if="${#authentication.isAuthenticated() and #authentication.name != 'anonymousUser'}"
+            data-alerts-toggle aria-expanded="false" aria-controls="alertsPanel"
+            th:aria-label="#{nav.alerts}">
+        <i data-lucide="bell" aria-hidden="true"></i>
+        <span class="alerts-badge" data-alerts-badge hidden></span>
+    </button>
+
     <nav class="bottom-nav" th:if="${#authentication.isAuthenticated() and #authentication.name != 'anonymousUser'}"
          th:aria-label="#{nav.menu.bottom}">
         <a class="bottom-nav-item" href="/movies" th:aria-label="#{nav.movies}" th:classappend="${active == 'movies'} ? 'active' : ''">

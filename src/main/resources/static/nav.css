@@ -74,7 +74,8 @@
 
 .bottom-nav,
 .nav-sheet,
-.nav-sheet-backdrop {
+.nav-sheet-backdrop,
+.nav-mobile-alerts {
   display: none;
 }
 
@@ -84,13 +85,31 @@
   }
 
   .site-header {
-    margin-bottom: 0;
+    margin-bottom: 24px;
   }
 
   .nav-brand,
   .nav-links,
   .nav-auth {
     display: none;
+  }
+
+  .nav-mobile-alerts {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-left: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text);
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
   }
 
   .bottom-nav {
