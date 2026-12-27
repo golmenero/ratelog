@@ -65,10 +65,14 @@
 
                 <div class="separator"></div>
 
-                <div th:if="${followedUsers != null and !#lists.isEmpty(followedUsers)}">
-                    <div th:each="followedUser : ${followedUsers}">
-                        <a th:href="@{'/profile/' + ${followedUser.id}}" class="link" th:text="${followedUser.username}">Username</a>
-                    </div>
+                <h2 th:text="#{community.following}">Following</h2>
+                <div th:if="${followedUsers != null and !#lists.isEmpty(followedUsers)}" class="followed-users">
+                    <a th:each="followedUser : ${followedUsers}"
+                       th:href="@{'/profile/' + ${followedUser.id}}"
+                       class="card followed-user">
+                        <div class="feed-avatar"><i data-lucide="user" aria-hidden="true"></i></div>
+                        <span class="ellipsis" th:text="${followedUser.username}">Username</span>
+                    </a>
                 </div>
                 <div th:if="${followedUsers != null and #lists.isEmpty(followedUsers)}" class="empty-state" th:text="#{community.no.followed}">You are not following anyone yet.</div>
             </div>
