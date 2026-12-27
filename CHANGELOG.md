@@ -7,6 +7,13 @@ All notable changes to this project will be documented in this file.
 ### ⚡ Changed
 ### 🔧 Fixed
 
+## Release v2.8.0
+### ➕ Added
+- New alerts system.
+### ⚡ Changed
+- Restructured the followed users list.
+### 🔧 Fixed
+
 ## Release v2.7.0
 ### ➕ Added
 ### ⚡ Changed
